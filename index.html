@@ -355,6 +355,7 @@
     border-bottom: 2px solid #DC2626;
   }
 </style>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -653,15 +654,42 @@
             <select id="t5Mode">
               <option value="ai">vs Advanced Tactical AI</option>
               <option value="pvp">2-Player Local Pass &amp; Play</option>
+              <option value="online">🌐 Online Room (2 Phones / Remote)</option>
             </select>
           </label>
-          <label class="ctrl-lbl">Active Manager Turn
+          <label class="ctrl-lbl" id="t5TurnWrap">Active Manager Turn
             <select id="t5Turn">
               <option value="p1">Player 1 (You)</option>
               <option value="p2">Player 2 / AI Setup</option>
             </select>
           </label>
           <button class="btn btn-outline" id="t5ResetBtn">Reset 1v1 Session</button>
+        </div>
+      </div>
+
+      <!-- ONLINE MULTIPLAYER ROOM LOBBY (VISIBLE WHEN ONLINE MODE SELECTED) -->
+      <div id="onlineRoomPanel" style="display:none; background:linear-gradient(135deg, #081033, #19398A); color:#fff; border-radius:10px; padding:16px; margin-bottom:16px; border:2px solid var(--ipl-orange);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <span class="badge" style="background:var(--ipl-orange); color:#fff; font-size:11px;">LIVE ONLINE P2P SYNC</span>
+            <h4 style="font-size:16px; margin-top:4px;">Play From Separate Phones (No Account Needed)</h4>
+            <p id="onlineStatusText" style="font-size:12px; color:#CBD5E1; margin-top:2px;">Create a 5-letter Room Code on Phone 1 and enter it on Phone 2.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-orange" id="btnCreateRoom">Create Room (Host P1)</button>
+            <input type="text" id="joinRoomInput" placeholder="Enter 5-Letter Code" maxlength="5" style="text-transform:uppercase; width:155px; font-weight:800; letter-spacing:1.5px;" />
+            <button class="btn btn-green" id="btnJoinRoom">Join Room (Guest P2)</button>
+          </div>
+        </div>
+        <div id="roomCodeDisplay" style="display:none; margin-top:12px; padding:10px 14px; background:rgba(255,255,255,0.1); border-radius:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <span style="font-size:11px; color:#CBD5E1; display:block;">SHARE THIS ROOM CODE WITH YOUR FRIEND:</span>
+            <strong id="activeRoomCode" style="font-size:24px; letter-spacing:4px; color:#F5A623;">-----</strong>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="onlineRoleBadge" class="badge" style="background:#16A34A; color:#fff; font-size:12px; padding:5px 10px;">Waiting for opponent...</span>
+            <button class="btn btn-sm btn-outline" id="btnCopyRoomCode" style="color:#fff; border-color:#fff;">Copy Code</button>
+          </div>
         </div>
       </div>
 
@@ -1479,7 +1507,14 @@ window.onerror = function(msg, src, line) {
       p1Team: null,
       p2Team: null,
       swapSourceId: null,
-      pendingClashPlayer: null
+      pendingClashPlayer: null,
+      onlineRole: null, // 'host' (P1) or 'guest' (P2)
+      roomCode: null,
+      peer: null,
+      conn: null,
+      connected: false,
+      mySealedBid: null,
+      remoteSealedBid: null
     },
     journeyCache: {}
   };
@@ -2398,6 +2433,21 @@ window.onerror = function(msg, src, line) {
   }
 
   function renderTab5() {
+    const isOnline = state.t5.mode === 'online';
+    const lobby = document.getElementById('onlineRoomPanel');
+    const turnWrap = document.getElementById('t5TurnWrap');
+    const aiDraftBtn = document.getElementById('t5AIDraftBtn');
+    const startBtn = document.getElementById('t5StartBtn');
+    if (lobby) lobby.style.display = isOnline ? 'block' : 'none';
+    if (turnWrap) turnWrap.style.display = isOnline ? 'none' : 'flex';
+    if (aiDraftBtn) aiDraftBtn.style.display = (state.t5.mode === 'ai') ? 'inline-block' : 'none';
+    if (startBtn) {
+      startBtn.style.display = (isOnline && state.t5.onlineRole === 'guest') ? 'none' : 'inline-block';
+      startBtn.textContent = isOnline ? 'Launch Live Online Match' : 'Launch 1v1 Simulation';
+    }
+    if (isOnline && state.t5.onlineRole) {
+      state.t5.turn = state.t5.onlineRole === 'host' ? 'p1' : 'p2';
+    }
     const activeTeam = state.t5.turn === 'p1' ? state.t5.p1Team : state.t5.p2Team;
     const venue = VENUES.find(v => v.id === document.getElementById('t5Venue').value) || VENUES[0];
 
@@ -2414,12 +2464,12 @@ window.onerror = function(msg, src, line) {
 
     document.getElementById('t5SynergyBar').innerHTML = `
       <div class="stat-box"><div class="stat-label">Player 1 (${state.t5.p1Team.code})</div><div class="stat-value">${fmtCr(state.t5.p1Team.purseLakhs)}</div><div class="stat-sub">XI: ${state.t5.p1Team.xiIds.length}/11 • ${calcSynergy(state.t5.p1Team)}</div></div>
-      <div class="stat-box orange"><div class="stat-label">${state.t5.mode === 'ai' ? 'Tactical AI' : 'Player 2'} (${state.t5.p2Team.code})</div><div class="stat-value">${fmtCr(state.t5.p2Team.purseLakhs)}</div><div class="stat-sub">XI: ${state.t5.p2Team.xiIds.length}/11 • ${calcSynergy(state.t5.p2Team)}</div></div>
+      <div class="stat-box orange"><div class="stat-label">${state.t5.mode === 'ai' ? 'Tactical AI' : (isOnline ? 'Guest P2' : 'Player 2')} (${state.t5.p2Team.code})</div><div class="stat-value">${fmtCr(state.t5.p2Team.purseLakhs)}</div><div class="stat-sub">XI: ${state.t5.p2Team.xiIds.length}/11 • ${calcSynergy(state.t5.p2Team)}</div></div>
       <div class="stat-box purple"><div class="stat-label">Selected Stadium</div><div class="stat-value" style="font-size:16px;">${venue.name.split(',')[0]}</div><div class="stat-sub">Bat ${venue.batIdx}x • Pace ${venue.paceIdx}x • Spin ${venue.spinIdx}x</div></div>
       <div class="stat-box green"><div class="stat-label">Mirror &amp; Clash Engine</div><div class="stat-value">Active</div><div class="stat-sub">Same-Team &amp; Sealed Max-Bid Ready</div></div>
     `;
 
-    document.getElementById('t5ActiveTitle').textContent = `${state.t5.turn === 'p1' ? 'Player 1' : 'Player 2 / AI'} (${activeTeam.code}) — Playing XI & #12 Impact Sub`;
+    document.getElementById('t5ActiveTitle').textContent = `${isOnline ? (state.t5.onlineRole === 'guest' ? 'Your Guest Squad (P2)' : 'Your Host Squad (P1)') : (state.t5.turn === 'p1' ? 'Player 1' : 'Player 2 / AI')} (${activeTeam.code}) — Playing XI & #12 Impact Sub`;
     renderLineupEditor(activeTeam, 't5XIZone', 't5ImpactZone', 't5BenchZone', 't5', state.t5.swapSourceId);
 
     const q = (document.getElementById('t5Search').value || '').toLowerCase();
@@ -2450,6 +2500,143 @@ window.onerror = function(msg, src, line) {
   }
 
   /* ==================== 11. INITIALIZE DROPDOWNS & EVENT DELEGATION ==================== */
+
+  /* ==================== ONLINE MULTIPLAYER (PEERJS WEBRTC) ==================== */
+  function sendOnlineMsg(payload) {
+    if (state.t5.mode === 'online' && state.t5.conn && state.t5.conn.open) {
+      state.t5.conn.send(payload);
+    }
+  }
+
+  function syncMyTeamToPeer() {
+    if (state.t5.mode !== 'online' || !state.t5.connected) return;
+    const myTeam = state.t5.onlineRole === 'host' ? state.t5.p1Team : state.t5.p2Team;
+    sendOnlineMsg({
+      type: 'TEAM_SYNC',
+      role: state.t5.onlineRole,
+      team: myTeam,
+      venueId: document.getElementById('t5Venue').value,
+      format: document.getElementById('t5Format').value
+    });
+  }
+
+  function tryFinalizeOnlineClash() {
+    const p = state.t5.pendingClashPlayer;
+    if (!p || state.t5.mySealedBid === null || state.t5.remoteSealedBid === null) return;
+    const isHost = state.t5.onlineRole === 'host';
+    const b1 = isHost ? state.t5.mySealedBid : state.t5.remoteSealedBid;
+    const b2 = isHost ? state.t5.remoteSealedBid : state.t5.mySealedBid;
+    const p1 = state.t5.p1Team;
+    const p2 = state.t5.p2Team;
+    const winner = b1 >= b2 ? p1 : p2;
+    const winBid = Math.max(b1, b2);
+
+    winner.purseLakhs -= winBid;
+    p1.squad = p1.squad.filter(x => x.name !== p.name);
+    p2.squad = p2.squad.filter(x => x.name !== p.name);
+    winner.squad.push({ ...p, salaryLakhs: winBid, id: winner.code + '_CLASH_' + p.id });
+
+    state.t5.pendingClashPlayer = null;
+    state.t5.mySealedBid = null;
+    state.t5.remoteSealedBid = null;
+    document.getElementById('clashP1Bid').disabled = false;
+    document.getElementById('clashP2Bid').disabled = false;
+    document.getElementById('resolveClashBtn').disabled = false;
+    document.getElementById('resolveClashBtn').textContent = 'Reveal Bids & Award Player';
+    document.getElementById('clashModal').classList.remove('open');
+
+    alert(`🔨 ONLINE AUCTION VERDICT!\n${p.name} SOLD to ${winner === p1 ? 'Host (P1)' : 'Guest (P2)'} (${winner.code}) for ${fmtCr(winBid)}!\n(P1 Bid: ${fmtCr(b1)} vs P2 Bid: ${fmtCr(b2)})`);
+    renderTab5();
+  }
+
+  function openOnlineClashModal(p) {
+    state.t5.pendingClashPlayer = p;
+    state.t5.mySealedBid = null;
+    state.t5.remoteSealedBid = null;
+    const isHost = state.t5.onlineRole === 'host';
+    const p1 = state.t5.p1Team;
+    const p2 = state.t5.p2Team;
+
+    document.getElementById('clashPlayerName').textContent = `${p.name} (${p.set} • ${p.role})`;
+    document.getElementById('clashPlayerMeta').textContent = `ONLINE SEALED BID CLASH • Base: ${fmtCr(p.baseLakhs)} • Est: ${fmtCr(p.estLakhs)}`;
+    document.getElementById('clashP1Avail').textContent = fmtCr(p1.purseLakhs);
+    document.getElementById('clashP2Avail').textContent = fmtCr(p2.purseLakhs);
+    document.getElementById('clashP2Label').textContent = 'Player 2 (Guest) Sealed Max Bid (₹ Cr)';
+
+    document.getElementById('clashP1Bid').value = (p.baseLakhs / 100).toFixed(2);
+    document.getElementById('clashP2Bid').value = (p.baseLakhs / 100).toFixed(2);
+    document.getElementById('clashP1Bid').disabled = !isHost;
+    document.getElementById('clashP2Bid').disabled = isHost;
+    document.getElementById('resolveClashBtn').disabled = false;
+    document.getElementById('resolveClashBtn').textContent = 'Lock My Sealed Bid';
+    document.getElementById('clashModal').classList.add('open');
+  }
+
+  function setupPeerConnection(conn) {
+    state.t5.conn = conn;
+    conn.on('open', () => {
+      state.t5.connected = true;
+      const badge = document.getElementById('onlineRoleBadge');
+      const status = document.getElementById('onlineStatusText');
+      if (badge) {
+        badge.style.background = '#16A34A';
+        badge.textContent = state.t5.onlineRole === 'host' ? '● Connected (You: Host P1)' : '● Connected (You: Guest P2)';
+      }
+      if (status) {
+        status.textContent = 'Live P2P Link Active! Squads, sealed auction bids & match scorecards sync automatically.';
+      }
+      syncMyTeamToPeer();
+      renderTab5();
+    });
+
+    conn.on('data', data => {
+      if (!data || !data.type) return;
+      if (data.type === 'TEAM_SYNC') {
+        if (data.role === 'host') {
+          state.t5.p1Team = data.team;
+          state.t5.p1Code = data.team.code;
+          document.getElementById('t5TeamP1').value = data.team.code;
+          if (data.venueId) document.getElementById('t5Venue').value = data.venueId;
+          if (data.format) document.getElementById('t5Format').value = data.format;
+        } else {
+          state.t5.p2Team = data.team;
+          state.t5.p2Code = data.team.code;
+          document.getElementById('t5TeamP2').value = data.team.code;
+        }
+        renderTab5();
+      } else if (data.type === 'CLASH_START') {
+        const p = AUCTION_POOL.find(x => x.id === data.playerId);
+        if (p) openOnlineClashModal(p);
+      } else if (data.type === 'CLASH_BID') {
+        state.t5.remoteSealedBid = data.bidLakhs;
+        tryFinalizeOnlineClash();
+      } else if (data.type === 'SERIES_RESULT') {
+        state.journeyCache['t5_series'] = { matches: data.matches, visible: data.matches.length, selectedIdx: 0 };
+        document.getElementById('t5Results').innerHTML = `
+          <div class="card" style="border-top:4px solid var(--ipl-orange);">
+            <div class="card-header">
+              <div class="card-title">Live Online Series Result: ${data.headline}</div>
+              <span class="badge" style="background:var(--ipl-blue);color:#fff;">Synced Live From Host</span>
+            </div>
+            <div id="journeyWrap_t5_series"></div>
+          </div>
+        `;
+        renderJourneyBox('t5_series');
+      } else if (data.type === 'TOURNEY_RESULT') {
+        renderTournamentOutput('t5Results', data.out, 't5_tourney');
+      }
+    });
+
+    conn.on('close', () => {
+      state.t5.connected = false;
+      const badge = document.getElementById('onlineRoleBadge');
+      if (badge) {
+        badge.style.background = '#DC2626';
+        badge.textContent = 'Disconnected';
+      }
+    });
+  }
+
   function initSelectors() {
     const sets = [...new Set(AUCTION_POOL.map(p => p.set))];
     const setSel = document.getElementById('t2SetFilter');
@@ -2527,7 +2714,7 @@ window.onerror = function(msg, src, line) {
   function refreshContext(ctx) {
     if (ctx === 't2') renderTab2();
     if (ctx === 't3') renderTab3();
-    if (ctx === 't5') renderTab5();
+    if (ctx === 't5') { renderTab5(); syncMyTeamToPeer(); }
   }
 
   document.addEventListener('change', e => {
@@ -2547,9 +2734,9 @@ window.onerror = function(msg, src, line) {
     if (t.id === 't2BudgetMode') renderTab2();
     if (t.id === 't5Mode') { state.t5.mode = t.value; renderTab5(); }
     if (t.id === 't5Turn') { state.t5.turn = t.value; state.t5.swapSourceId = null; renderTab5(); }
-    if (t.id === 't5TeamP1') { state.t5.p1Code = t.value; state.t5.p1Team = cloneRetainedTeam(t.value); renderTab5(); }
-    if (t.id === 't5TeamP2') { state.t5.p2Code = t.value; state.t5.p2Team = cloneRetainedTeam(t.value); renderTab5(); }
-    if (t.id === 't5Venue') renderTab5();
+    if (t.id === 't5TeamP1') { state.t5.p1Code = t.value; state.t5.p1Team = cloneRetainedTeam(t.value); renderTab5(); syncMyTeamToPeer(); }
+    if (t.id === 't5TeamP2') { state.t5.p2Code = t.value; state.t5.p2Team = cloneRetainedTeam(t.value); renderTab5(); syncMyTeamToPeer(); }
+    if (t.id === 't5Venue' || t.id === 't5Format') { renderTab5(); syncMyTeamToPeer(); }
   });
 
   document.addEventListener('input', e => {
@@ -2776,6 +2963,55 @@ window.onerror = function(msg, src, line) {
       return;
     }
 
+    // Online Room Creation & Joining
+    if (btn.id === 'btnCreateRoom') {
+      if (typeof Peer === 'undefined') { alert('PeerJS library still loading—check internet connection and retry.'); return; }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      if (state.t5.peer) state.t5.peer.destroy();
+      const peer = new Peer('IPL2027_' + code);
+      state.t5.peer = peer;
+      state.t5.onlineRole = 'host';
+      state.t5.roomCode = code;
+      peer.on('open', () => {
+        document.getElementById('roomCodeDisplay').style.display = 'flex';
+        document.getElementById('activeRoomCode').textContent = code;
+        document.getElementById('onlineRoleBadge').textContent = 'Waiting for P2 to join...';
+        renderTab5();
+      });
+      peer.on('connection', conn => setupPeerConnection(conn));
+      peer.on('error', err => alert('Room Connection Notice: ' + err.type));
+      return;
+    }
+    if (btn.id === 'btnJoinRoom') {
+      if (typeof Peer === 'undefined') { alert('PeerJS library still loading—check internet connection and retry.'); return; }
+      const code = (document.getElementById('joinRoomInput').value || '').trim().toUpperCase();
+      if (code.length < 4) { alert('Enter the 5-character Room Code from your friend.'); return; }
+      if (state.t5.peer) state.t5.peer.destroy();
+      const peer = new Peer();
+      state.t5.peer = peer;
+      state.t5.onlineRole = 'guest';
+      state.t5.roomCode = code;
+      peer.on('open', () => {
+        document.getElementById('roomCodeDisplay').style.display = 'flex';
+        document.getElementById('activeRoomCode').textContent = code;
+        document.getElementById('onlineRoleBadge').textContent = 'Connecting to Host...';
+        const conn = peer.connect('IPL2027_' + code, { reliable: true });
+        setupPeerConnection(conn);
+      });
+      peer.on('error', err => alert('Could not join room: ' + err.type));
+      return;
+    }
+    if (btn.id === 'btnCopyRoomCode') {
+      if (state.t5.roomCode && navigator.clipboard) {
+        navigator.clipboard.writeText(state.t5.roomCode);
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Code'; }, 1500);
+      }
+      return;
+    }
+
     // Tab 5 1v1 Multiplayer & AI Duel
     if (btn.dataset.signT5) {
       const p = AUCTION_POOL.find(x => x.id === btn.dataset.signT5);
@@ -2786,6 +3022,13 @@ window.onerror = function(msg, src, line) {
 
       if (active.squad.some(x => x.name === p.name)) { alert('Already in this squad.'); return; }
       if (active.purseLakhs < p.baseLakhs) { alert('Insufficient purse.'); return; }
+
+      if (state.t5.mode === 'online') {
+        if (!state.t5.connected) { alert('Create or join an Online Room first!'); return; }
+        sendOnlineMsg({ type: 'CLASH_START', playerId: p.id });
+        openOnlineClashModal(p);
+        return;
+      }
 
       // Check if contested (other player wants it or AI challenges star players)
       const aiWants = state.t5.mode === 'ai' && p.estLakhs >= 300 && p2.purseLakhs >= p.baseLakhs && Math.random() < 0.65;
@@ -2801,7 +3044,10 @@ window.onerror = function(msg, src, line) {
         document.getElementById('clashP1Bid').value = (p.baseLakhs / 100).toFixed(2);
         const aiBidCr = Math.min(p2.purseLakhs / 100, (p.estLakhs / 100) * (0.9 + Math.random() * 0.35)).toFixed(2);
         document.getElementById('clashP2Bid').value = aiBidCr;
+        document.getElementById('clashP1Bid').disabled = false;
         document.getElementById('clashP2Bid').disabled = (state.t5.mode === 'ai');
+        document.getElementById('resolveClashBtn').disabled = false;
+        document.getElementById('resolveClashBtn').textContent = 'Reveal Bids & Award Player';
         document.getElementById('clashModal').classList.add('open');
       } else {
         active.purseLakhs -= p.estLakhs;
@@ -2821,6 +3067,18 @@ window.onerror = function(msg, src, line) {
       const b2 = Math.round(parseFloat(document.getElementById('clashP2Bid').value || '0') * 100);
       const p1 = state.t5.p1Team;
       const p2 = state.t5.p2Team;
+
+      if (state.t5.mode === 'online') {
+        const myBid = state.t5.onlineRole === 'host' ? b1 : b2;
+        const myPurse = state.t5.onlineRole === 'host' ? p1.purseLakhs : p2.purseLakhs;
+        if (myBid > myPurse || myBid < p.baseLakhs) { alert('Bid must be between base price and your remaining purse.'); return; }
+        state.t5.mySealedBid = myBid;
+        document.getElementById('resolveClashBtn').disabled = true;
+        document.getElementById('resolveClashBtn').textContent = 'Waiting for opponent bid...';
+        sendOnlineMsg({ type: 'CLASH_BID', bidLakhs: myBid });
+        tryFinalizeOnlineClash();
+        return;
+      }
 
       if (b1 > p1.purseLakhs || b2 > p2.purseLakhs) { alert('Bid exceeds available franchise purse!'); return; }
       const winner = b1 >= b2 ? p1 : p2;
@@ -2882,17 +3140,19 @@ window.onerror = function(msg, src, line) {
           if (m.winner === p1) w1++; else w2++;
           matches.push({ matchNo: i + 1, stage: `Series Match ${i + 1} of ${nMatches}`, home: p1.code, away: p2.code, result: m });
         }
+        const headline = `${w1 > w2 ? p1.name : (w2 > w1 ? p2.name : 'Series Drawn')} (${w1} – ${w2})`;
         state.journeyCache['t5_series'] = { matches, visible: nMatches, selectedIdx: 0 };
         document.getElementById('t5Results').innerHTML = `
           <div class="card" style="border-top:4px solid var(--ipl-orange);">
             <div class="card-header">
-              <div class="card-title">Series Result: ${w1 > w2 ? p1.name : (w2 > w1 ? p2.name : 'Series Drawn')} (${w1} – ${w2})</div>
-              <span class="badge" style="background:var(--ipl-blue);color:#fff;">Strictly Player 1 vs ${state.t5.mode === 'ai' ? 'Tactical AI' : 'Player 2'}</span>
+              <div class="card-title">Series Result: ${headline}</div>
+              <span class="badge" style="background:var(--ipl-blue);color:#fff;">Strictly Player 1 vs ${state.t5.mode === 'ai' ? 'Tactical AI' : (state.t5.mode === 'online' ? 'Online Guest P2' : 'Player 2')}</span>
             </div>
             <div id="journeyWrap_t5_series"></div>
           </div>
         `;
         renderJourneyBox('t5_series');
+        if (state.t5.mode === 'online') sendOnlineMsg({ type: 'SERIES_RESULT', headline, matches });
       } else {
         const tourneyMap = {};
         Object.keys(OFFICIAL_TEAMS).forEach(c => tourneyMap[c] = cloneRetainedTeam(c));
@@ -2906,6 +3166,7 @@ window.onerror = function(msg, src, line) {
         }
         const out = runTournamentSimulations(tourneyMap, 1, p1.code);
         renderTournamentOutput('t5Results', out, 't5_tourney');
+        if (state.t5.mode === 'online') sendOnlineMsg({ type: 'TOURNEY_RESULT', out });
       }
       return;
     }
