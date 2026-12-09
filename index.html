@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TATA IPL 2027 | Official Broadcast &amp; Auction Simulator</title>
+<style>
+  :root {
+    --ipl-navy: #081033;
+    --ipl-blue: #19398A;
+    --ipl-blue-dark: #11245A;
+    --ipl-orange: #EF4123;
+    --ipl-gold: #F5A623;
+    --orange-cap: #F37021;
+    --purple-cap: #6A2C91;
+    --bg-canvas: #F4F6FA;
+    --card-bg: #FFFFFF;
+    --text-main: #0E1734;
+    --text-muted: #5A6582;
+    --border-light: #E2E7F2;
+    --success: #16A34A;
+    --danger: #DC2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg-canvas); color: var(--text-main); line-height: 1.45; }
+
+  /* BCCI & iplt20.com Broadcast Header */
+  .bcci-bar {
+    background: var(--ipl-navy);
+    color: #CBD5E1;
+    font-size: 11px;
+    padding: 6px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    letter-spacing: 0.4px;
+  }
+  .bcci-bar span.live-pill {
+    background: var(--ipl-orange);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  .main-header {
+    background: linear-gradient(135deg, var(--ipl-blue) 0%, var(--ipl-blue-dark) 100%);
+    color: #fff;
+    padding: 14px 24px 0 24px;
+    box-shadow: 0 4px 16px rgba(8, 16, 51, 0.22);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    background: #fff;
+    color: var(--ipl-blue);
+    font-weight: 900;
+    font-size: 17px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border-bottom: 3px solid var(--ipl-orange);
+    letter-spacing: 0.5px;
+  }
+  .brand-title h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+  .brand-title p { font-size: 12px; color: #CBD5E1; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 4px;
+  }
+  .nav-tab {
+    background: transparent;
+    border: none;
+    color: #DCE4F7;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .nav-tab.active {
+    color: #fff;
+    border-bottom: 3px solid var(--ipl-orange);
+    background: rgba(255,255,255,0.08);
+  }
+
+  .container { max-width: 1360px; margin: 20px auto; padding: 0 20px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(14, 23, 52, 0.04);
+    margin-bottom: 18px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .card-title { font-size: 16px; font-weight: 800; color: var(--ipl-blue-dark); display: flex; align-items: center; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+
+  .stat-box {
+    background: #fff;
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--ipl-blue);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat-box.orange { border-left-color: var(--orange-cap); }
+  .stat-box.purple { border-left-color: var(--purple-cap); }
+  .stat-box.green { border-left-color: var(--success); }
+  .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Controls & Buttons */
+  .control-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: #EEF2FA;
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  label.ctrl-lbl { font-size: 12px; font-weight: 700; color: var(--ipl-blue-dark); display: flex; flex-direction: column; gap: 4px; }
+  select, input[type="text"], input[type="number"] {
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--text-main);
+  }
+  .btn {
+    background: var(--ipl-blue);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: var(--ipl-blue-dark); }
+  .btn-orange { background: var(--ipl-orange); }
+  .btn-orange:hover { background: #D63317; }
+  .btn-green { background: var(--success); }
+  .btn-green:hover { background: #15803D; }
+  .btn-outline {
+    background: #fff;
+    color: var(--ipl-blue);
+    border: 1px solid var(--ipl-blue);
+  }
+  .btn-outline:hover { background: #EEF2FA; }
+  .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 4px; }
+  .btn-danger { background: var(--danger); }
+
+  /* Team Pills */
+  .team-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .team-pill {
+    border: 2px solid var(--border-light);
+    background: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .team-pill.active {
+    border-color: var(--ipl-orange);
+    background: #FFF6F3;
+    color: var(--ipl-blue-dark);
+    box-shadow: 0 2px 6px rgba(239, 65, 35, 0.18);
+  }
+  .team-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: #F1F5FB;
+    color: var(--ipl-blue-dark);
+    font-weight: 800;
+    text-align: left;
+    padding: 10px 10px;
+    border-bottom: 2px solid var(--border-light);
+    white-space: nowrap;
+  }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+  tr:hover td { background: #F8FAFC; }
+  tr.qual-row td:first-child { border-left: 4px solid var(--success); }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .b-os { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+  .b-ind { background: #E0F2FE; color: #075985; }
+  .b-role { background: #EEF2FA; color: var(--ipl-blue-dark); }
+  .b-pos { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+  .b-warn { background: #FEE2E2; color: #991B1B; }
+  .b-traded { background: #F3E8FF; color: #6B21A8; }
+  .b-q { background: var(--success); color: #fff; border-radius: 50%; width: 18px; height: 18px; text-align: center; line-height: 18px; display: inline-block; font-size: 10px; font-weight: 800; }
+
+  .form-dot {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 18px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    margin-right: 2px;
+  }
+  .form-w { background: var(--success); }
+  .form-l { background: var(--danger); }
+
+  /* Lineup & Drag-and-Drop */
+  .xi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #fff;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    cursor: grab;
+  }
+  .xi-row.swap-highlight {
+    border: 2px dashed var(--ipl-blue);
+    background: #EFF6FF;
+  }
+  .xi-row.swap-source {
+    border: 2px solid var(--ipl-orange);
+    background: #FFF7ED;
+  }
+  .impact-box {
+    border: 2px dashed var(--ipl-orange);
+    background: #FFF9F6;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  /* Cap Leaderboards */
+  .cap-card {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    background: #fff;
+  }
+  .cap-header-orange { background: linear-gradient(90deg, #F37021, #D9530F); color: #fff; padding: 12px 16px; font-weight: 800; }
+  .cap-header-purple { background: linear-gradient(90deg, #6A2C91, #4A1B69); color: #fff; padding: 12px 16px; font-weight: 800; }
+
+  /* Playoff Bracket */
+  .playoff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .po-match {
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--ipl-blue);
+    border-radius: 8px;
+    padding: 12px;
+    background: #FAFBFD;
+  }
+  .po-match.final { border-top-color: var(--ipl-orange); background: #FFFDF9; }
+
+  /* Fast-Forward Match Journey */
+  .journey-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+  .match-tile {
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 10px;
+    background: #fff;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .match-tile:hover { transform: translateY(-2px); border-color: var(--ipl-blue); }
+  .match-tile.selected { border: 2px solid var(--ipl-orange); background: #FFF8F5; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 16, 51, 0.72);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 520px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    border-top: 5px solid var(--ipl-orange);
+  }
+  .error-banner {
+    display: none;
+    background: #FEE2E2;
+    color: #991B1B;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 2px solid #DC2626;
+  }
+</style>
+</head>
+<body>
+
+<div id="errorBanner" class="error-banner"></div>
+
+<div class="bcci-bar">
+  <div><span class="live-pill">BCCI OFFICIAL DATA</span> TATA IPL 2027 • 184 Retained &amp; Traded Players • Dec 3, 2026 Auction Pool • 74-Match Format</div>
+  <div>10 Franchises • 14 League Matches/Team (7H / 7A) + 4 Playoffs</div>
+</div>
+
+<header class="main-header">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-badge">TATA IPL 2027</div>
+      <div class="brand-title">
+        <h1>Official Broadcast &amp; Auction Simulator</h1>
+        <p>Position-Locked Lineups • 4-Over Bowling Quotas • #12 Impact Player • Virtual Two-Group Matrix</p>
+      </div>
+    </div>
+    <div style="font-size:12px; color:#E2E8F0; text-align:right;">
+      <strong>Salary Cap:</strong> ₹130.00 Cr &nbsp;|&nbsp; <strong>Max Squad:</strong> 25 (Max 8 OS)
+    </div>
+  </div>
+  <nav class="nav-tabs" id="mainNav">
+    <button class="nav-tab active" data-tab="tab1">1. Auto-AI 2027 Sim</button>
+    <button class="nav-tab" data-tab="tab2">2. Purse &amp; Auction Pick</button>
+    <button class="nav-tab" data-tab="tab3">3. Build From Scratch</button>
+    <button class="nav-tab" data-tab="tab4">4. Match &amp; Pitch Lab</button>
+    <button class="nav-tab" data-tab="tab5">5. 1v1 Multiplayer &amp; AI Duel</button>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: AUTO-AI 2027 SIM ==================== -->
+  <section id="tab1" class="tab-panel active">
+    <div class="grid-4">
+      <div class="stat-box">
+        <div class="stat-label">Retained Pool</div>
+        <div class="stat-value">184 Players</div>
+        <div class="stat-sub">Official BCCI IPL 2027 Retention &amp; Trade List</div>
+      </div>
+      <div class="stat-box orange">
+        <div class="stat-label">Auction Pool (3.12.26)</div>
+        <div class="stat-value" id="poolCountStat">282 Players</div>
+        <div class="stat-sub">39 Sets (BA1 – UAL9) • Capped &amp; Uncapped</div>
+      </div>
+      <div class="stat-box purple">
+        <div class="stat-label">Tournament Format</div>
+        <div class="stat-value">74 Matches</div>
+        <div class="stat-sub">70 League (14/team) + Q1, Elim, Q2, Final</div>
+      </div>
+      <div class="stat-box green">
+        <div class="stat-label">Simulation Engine</div>
+        <div class="stat-value">SR + Pitch + Dew</div>
+        <div class="stat-sub">Strict 4-Over Quotas &amp; #12 Impact Sub</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">TATA IPL 2027 Full-Season Auto-AI Auction &amp; Tournament Simulator</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="ctrl-lbl">Simulations
+            <select id="t1SimCount">
+              <option value="1">1 Season (Exact Single Run)</option>
+              <option value="100">100 Seasons (Monte Carlo)</option>
+              <option value="500">500 Seasons (Monte Carlo)</option>
+              <option value="1000">1,000 Seasons (Monte Carlo)</option>
+            </select>
+          </label>
+          <button class="btn btn-outline" id="btnAutoFillAll">1. Run AI Auction Fill</button>
+          <button class="btn btn-orange" id="btnSimTab1">2. Simulate IPL 2027 Season</button>
+        </div>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+        Starts with all 10 franchises' official 2027 retained squads and remaining purses, drafts players from the December 3, 2026 auction list within purse and 8-overseas limits, builds position-locked Playing XIs, and runs the 74-match IPL schedule.
+      </p>
+      <div class="team-pills" id="t1TeamPills"></div>
+      <div id="t1SquadPreview"></div>
+    </div>
+
+    <div id="t1Results"></div>
+  </section>
+
+  <!-- ==================== TAB 2: PURSE & AUCTION PICK ==================== -->
+  <section id="tab2" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Franchise Purse &amp; Dec 3, 2026 Auction Manager</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="ctrl-lbl">Budget Rule
+            <select id="t2BudgetMode">
+              <option value="purse">Official Purse Limit (₹ Cr)</option>
+              <option value="unlimited">Unlimited Budget Mode</option>
+            </select>
+          </label>
+          <label class="ctrl-lbl">Simulations
+            <select id="t2SimCount">
+              <option value="1">1 Season (Exact + Scorecards)</option>
+              <option value="100">100 Seasons</option>
+              <option value="500">500 Seasons</option>
+              <option value="1000">1,000 Seasons</option>
+            </select>
+          </label>
+          <button class="btn btn-outline" id="t2ResetBtn">Reset Franchise</button>
+          <button class="btn btn-orange" id="t2SimBtn">Simulate IPL 2027</button>
+        </div>
+      </div>
+
+      <div class="team-pills" id="t2TeamPills"></div>
+
+      <div class="grid-4" id="t2Metrics"></div>
+
+      <div class="grid-2">
+        <!-- Left: Playing XI + Impact Sub + Bench -->
+        <div class="card" style="margin-bottom:0; background:#FAFBFD;">
+          <div class="card-header">
+            <div class="card-title">Playing XI (#1–#11) &amp; #12 Impact Sub</div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm btn-outline" id="t2AutoXI">⚡ Auto-Pick Best XI</button>
+              <button class="btn btn-sm btn-danger" id="t2ClearXI">Clear XI</button>
+            </div>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+            Drag rows (⋮⋮), use the <strong>#1–#11</strong> jump dropdown, or click <strong>⇄ Swap</strong> across XI &amp; Bench. Max 4 Overseas in XI.
+          </p>
+          <div id="t2XIZone"></div>
+          <div id="t2ImpactZone"></div>
+          <div style="margin-top:14px; font-weight:800; font-size:13px; color:var(--ipl-blue-dark);">Squad Bench &amp; Reserves</div>
+          <div id="t2BenchZone" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- Right: Dec 3 Auction Market -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title">Dec 3, 2026 Auction Pool (Sets BA1 – UAL9)</div>
+          </div>
+          <div class="control-bar">
+            <input type="text" id="t2Search" placeholder="Search player, set, country..." style="flex:1; min-width:140px;" />
+            <select id="t2SetFilter"><option value="ALL">All 39 Sets</option></select>
+            <select id="t2RoleFilter">
+              <option value="ALL">All Roles</option>
+              <option value="BAT">BAT</option>
+              <option value="WK">WK</option>
+              <option value="AR">AR</option>
+              <option value="BOWL">BOWL</option>
+            </select>
+            <select id="t2NatFilter">
+              <option value="ALL">IND + OS</option>
+              <option value="IND">India Only</option>
+              <option value="OS">Overseas Only</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="max-height:620px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sr / Set</th>
+                  <th>Player</th>
+                  <th>Role / Pos</th>
+                  <th>Base / Est.</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="t2AuctionBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t2Results"></div>
+  </section>
+
+  <!-- ==================== TAB 3: BUILD FROM SCRATCH ==================== -->
+  <section id="tab3" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Dream Franchise Builder (Compete vs 9 IPL 2027 Teams)</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="ctrl-lbl">Franchise Name
+            <input type="text" id="t3TeamName" value="BIHAR WARRIORS" />
+          </label>
+          <label class="ctrl-lbl">Replace Team
+            <select id="t3ReplaceTeam"></select>
+          </label>
+          <label class="ctrl-lbl">Simulations
+            <select id="t3SimCount">
+              <option value="1">1 Season (Exact + Scorecards)</option>
+              <option value="100">100 Seasons</option>
+              <option value="500">500 Seasons</option>
+            </select>
+          </label>
+          <button class="btn btn-outline" id="t3ResetBtn">Clear Squad</button>
+          <button class="btn btn-orange" id="t3SimBtn">Simulate Tournament</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0; background:#FAFBFD;">
+          <div class="card-header">
+            <div class="card-title">Your Custom Playing XI &amp; #12 Impact Sub (<span id="t3CountBadge">0/25</span>)</div>
+            <button class="btn btn-sm btn-outline" id="t3AutoXI">⚡ Auto-Pick Best XI</button>
+          </div>
+          <div id="t3XIZone"></div>
+          <div id="t3ImpactZone"></div>
+          <div style="margin-top:12px; font-weight:800; font-size:13px;">Custom Bench</div>
+          <div id="t3BenchZone" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title">All Retained + Auction Stars (466 Players)</div>
+          </div>
+          <div class="control-bar">
+            <input type="text" id="t3Search" placeholder="Search Virat, Bumrah, Klaasen, Stokes..." style="flex:1;" />
+            <select id="t3RoleFilter">
+              <option value="ALL">All Roles</option>
+              <option value="BAT">BAT</option>
+              <option value="WK">WK</option>
+              <option value="AR">AR</option>
+              <option value="BOWL">BOWL</option>
+            </select>
+            <select id="t3NatFilter">
+              <option value="ALL">IND + OS</option>
+              <option value="IND">India</option>
+              <option value="OS">Overseas</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="max-height:600px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>2027 Tag</th>
+                  <th>Role / Pos</th>
+                  <th>OVR / SR</th>
+                  <th>Add</th>
+                </tr>
+              </thead>
+              <tbody id="t3PoolBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t3Results"></div>
+  </section>
+
+  <!-- ==================== TAB 4: MATCH & PITCH LAB ==================== -->
+  <section id="tab4" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Head-to-Head Stadium &amp; Pitch Condition Lab</div>
+      </div>
+      <div class="control-bar">
+        <label class="ctrl-lbl">Home / Team A
+          <select id="t4TeamA"></select>
+        </label>
+        <label class="ctrl-lbl">Away / Team B
+          <select id="t4TeamB"></select>
+        </label>
+        <label class="ctrl-lbl">IPL Stadium &amp; Pitch DNA
+          <select id="t4Venue"></select>
+        </label>
+        <label class="ctrl-lbl">Toss / Dew Factor
+          <select id="t4Dew">
+            <option value="night_dew">Night Match (Heavy 2nd-Innings Dew)</option>
+            <option value="dry">Dry Surface (Spin Grip Increases)</option>
+            <option value="balanced">Balanced Evening Conditions</option>
+          </select>
+        </label>
+        <label class="ctrl-lbl">Simulations
+          <select id="t4SimCount">
+            <option value="100">100 Matches</option>
+            <option value="400" selected>400 Matches</option>
+            <option value="1000">1,000 Matches</option>
+            <option value="2500">2,500 Matches</option>
+          </select>
+        </label>
+        <button class="btn btn-orange" id="t4RunBtn" style="margin-top:16px;">Simulate Matchup</button>
+      </div>
+      <div id="t4Results"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: 1v1 MULTIPLAYER & AI DUEL ==================== -->
+  <section id="tab5" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">1v1 Multiplayer (Pass &amp; Play) &amp; Advanced Tactical AI Duel</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <label class="ctrl-lbl">Opponent Mode
+            <select id="t5Mode">
+              <option value="ai">vs Advanced Tactical AI</option>
+              <option value="pvp">2-Player Local Pass &amp; Play</option>
+            </select>
+          </label>
+          <label class="ctrl-lbl">Active Manager Turn
+            <select id="t5Turn">
+              <option value="p1">Player 1 (You)</option>
+              <option value="p2">Player 2 / AI Setup</option>
+            </select>
+          </label>
+          <button class="btn btn-outline" id="t5ResetBtn">Reset 1v1 Session</button>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <label class="ctrl-lbl">Player 1 Franchise
+          <select id="t5TeamP1"></select>
+        </label>
+        <label class="ctrl-lbl">Player 2 / AI Franchise (Mirror Allowed)
+          <select id="t5TeamP2"></select>
+        </label>
+        <label class="ctrl-lbl">Stadium &amp; Pitch Condition
+          <select id="t5Venue"></select>
+        </label>
+        <label class="ctrl-lbl">Contest Format
+          <select id="t5Format">
+            <option value="series1">1-Match Bilateral Clash (P1 vs P2/AI)</option>
+            <option value="series3" selected>3-Match Bilateral Series (P1 vs P2/AI)</option>
+            <option value="series5">5-Match Bilateral Series (P1 vs P2/AI)</option>
+            <option value="tournament">Full 10-Team TATA IPL 2027 Tournament</option>
+          </select>
+        </label>
+        <button class="btn btn-green" id="t5AIDraftBtn" style="margin-top:16px;">Auto-Draft Tactical AI (P2)</button>
+        <button class="btn btn-orange" id="t5StartBtn" style="margin-top:16px;">Launch 1v1 Simulation</button>
+      </div>
+
+      <div class="grid-4" id="t5SynergyBar"></div>
+
+      <div class="grid-2">
+        <!-- Active Player XI -->
+        <div class="card" style="margin-bottom:0; background:#FAFBFD;">
+          <div class="card-header">
+            <div class="card-title" id="t5ActiveTitle">Player 1 Lineup &amp; Pitch Synergy</div>
+            <button class="btn btn-sm btn-outline" id="t5AutoXI">⚡ Pitch-Smart Auto-XI</button>
+          </div>
+          <div id="t5XIZone"></div>
+          <div id="t5ImpactZone"></div>
+          <div style="margin-top:12px; font-weight:800; font-size:13px;">Squad Bench</div>
+          <div id="t5BenchZone" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- Contested Auction Market -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title">Auction Market (Triggers Sealed Max-Bid Clash if Both Pick Same Player)</div>
+          </div>
+          <div class="control-bar">
+            <input type="text" id="t5Search" placeholder="Search Ben Stokes, Pathirana, Boult..." style="flex:1;" />
+            <select id="t5RoleFilter">
+              <option value="ALL">All Roles</option>
+              <option value="BAT">BAT</option>
+              <option value="WK">WK</option>
+              <option value="AR">AR</option>
+              <option value="BOWL">BOWL</option>
+            </select>
+          </div>
+          <div class="table-wrap" style="max-height:580px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Set</th>
+                  <th>Player</th>
+                  <th>Role / Pos</th>
+                  <th>Base</th>
+                  <th>Sign</th>
+                </tr>
+              </thead>
+              <tbody id="t5AuctionBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="t5Results"></div>
+  </section>
+
+</main>
+
+<!-- SEALED MAX-BID AUCTION CLASH MODAL -->
+<div id="clashModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="badge" style="background:var(--ipl-orange); color:#fff; font-size:11px;">CONTESTED AUCTION CLASH</span>
+      <button class="btn btn-sm btn-outline" id="closeClashModal">Cancel</button>
+    </div>
+    <h3 id="clashPlayerName" style="font-size:19px; color:var(--ipl-blue-dark); margin-bottom:4px;">Ben Stokes</h3>
+    <p id="clashPlayerMeta" style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Base Price: ₹2.00 Cr • Both Managers Want This Player!</p>
+    <div style="background:#F1F5FB; padding:12px; border-radius:8px; margin-bottom:12px;">
+      <label class="ctrl-lbl">Player 1 Sealed Max Bid (₹ Cr) — Available: <span id="clashP1Avail"></span>
+        <input type="number" id="clashP1Bid" step="0.25" min="0.3" />
+      </label>
+    </div>
+    <div style="background:#FFF7ED; padding:12px; border-radius:8px; margin-bottom:16px;">
+      <label class="ctrl-lbl"><span id="clashP2Label">Player 2 Sealed Max Bid (₹ Cr)</span> — Available: <span id="clashP2Avail"></span>
+        <input type="number" id="clashP2Bid" step="0.25" min="0.3" />
+      </label>
+    </div>
+    <button class="btn btn-orange" id="resolveClashBtn" style="width:100%; padding:10px;">Reveal Bids &amp; Award Player</button>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, src, line) {
+  var b = document.getElementById('errorBanner');
+  if (b) {
+    b.style.display = 'block';
+    b.textContent = 'Runtime Notice: ' + msg + ' (Line ' + line + ')';
+  }
+};
+
+(function() {
+  'use strict';
+
+  /* ==================== 1. STADIUMS & PITCH DNA ==================== */
+  const VENUES = [
+    { id: 'CHE', team: 'CSK', name: 'MA Chidambaram Stadium, Chennai', batIdx: 0.94, paceIdx: 0.90, spinIdx: 1.24, avg1st: 168 },
+    { id: 'MUM', team: 'MI',  name: 'Wankhede Stadium, Mumbai', batIdx: 1.15, paceIdx: 1.12, spinIdx: 0.88, avg1st: 194 },
+    { id: 'BLR', team: 'RCB', name: 'M. Chinnaswamy Stadium, Bengaluru', batIdx: 1.22, paceIdx: 1.04, spinIdx: 0.86, avg1st: 204 },
+    { id: 'KOL', team: 'KKR', name: 'Eden Gardens, Kolkata', batIdx: 1.14, paceIdx: 1.02, spinIdx: 1.06, avg1st: 192 },
+    { id: 'HYD', team: 'SRH', name: 'Rajiv Gandhi Intl. Stadium, Hyderabad', batIdx: 1.20, paceIdx: 1.03, spinIdx: 0.92, avg1st: 201 },
+    { id: 'AHM', team: 'GT',  name: 'Narendra Modi Stadium, Ahmedabad', batIdx: 1.08, paceIdx: 1.10, spinIdx: 0.98, avg1st: 185 },
+    { id: 'DEL', team: 'DC',  name: 'Arun Jaitley Stadium, Delhi', batIdx: 1.16, paceIdx: 0.98, spinIdx: 1.04, avg1st: 196 },
+    { id: 'LKO', team: 'LSG', name: 'BRSABV Ekana Cricket Stadium, Lucknow', batIdx: 0.92, paceIdx: 1.05, spinIdx: 1.18, avg1st: 165 },
+    { id: 'JAI', team: 'RR',  name: 'Sawai Mansingh Stadium, Jaipur', batIdx: 1.02, paceIdx: 1.04, spinIdx: 1.08, avg1st: 178 },
+    { id: 'MUL', team: 'PBKS',name: 'New PCA Stadium, Mullanpur', batIdx: 1.09, paceIdx: 1.14, spinIdx: 0.94, avg1st: 186 }
+  ];
+
+  /* ==================== 2. OFFICIAL BCCI TATA IPL 2027 RETAINED LIST (184 PLAYERS) ==================== */
+  // Format: [name, salaryLakhs, os, role, slot, bowlType, bowlQuota, batOvr, sr, bowlOvr, econ, traded]
+  // slot: OPN (#1-2), TOP (#3), MID (#4-5), FIN (#6-7), BWL (#8-11)
+  const OFFICIAL_TEAMS = {
+    CSK: {
+      code: 'CSK', name: 'Chennai Super Kings', color: '#F9CD05', group: 'B', seed: 1, purseLakhs: 2805,
+      players: [
+        ['Sanju Samson', 1800, 0, 'WK', 'OPN', 'NONE', 0, 88, 148, 20, 9.5, 0],
+        ['Ruturaj Gaikwad', 1800, 0, 'BAT', 'OPN', 'NONE', 0, 89, 142, 20, 9.5, 0],
+        ['Ayush Mhatre', 30, 0, 'BAT', 'OPN', 'SPIN', 1, 76, 146, 40, 8.8, 0],
+        ['Urvil Patel', 30, 0, 'WK', 'TOP', 'NONE', 0, 75, 152, 20, 9.5, 0],
+        ['Dewald Brevis', 220, 1, 'BAT', 'TOP', 'SPIN', 1, 82, 154, 48, 8.7, 0],
+        ['Shivam Dube', 1200, 0, 'AR', 'MID', 'PACE', 1, 86, 158, 56, 9.1, 0],
+        ['Sarfaraz Khan', 75, 0, 'BAT', 'MID', 'NONE', 0, 76, 138, 20, 9.5, 0],
+        ['Liam Livingstone', 600, 1, 'AR', 'FIN', 'SPIN', 2, 85, 162, 72, 8.3, 1],
+        ['Kartik Sharma', 1420, 0, 'WK', 'FIN', 'NONE', 0, 80, 150, 20, 9.5, 0],
+        ['Jamie Overton', 150, 1, 'AR', 'FIN', 'PACE', 3, 76, 152, 78, 8.6, 0],
+        ['Jack Edwards', 300, 1, 'AR', 'FIN', 'PACE', 3, 75, 144, 76, 8.5, 1],
+        ['Akeal Hosein', 200, 1, 'AR', 'BWL', 'SPIN', 4, 64, 128, 83, 7.2, 0],
+        ['Anshul Kamboj', 340, 0, 'AR', 'BWL', 'PACE', 4, 62, 125, 80, 8.1, 0],
+        ['Noor Ahmad', 1000, 1, 'BOWL', 'BWL', 'SPIN', 4, 42, 110, 88, 7.3, 0],
+        ['Rahul Chahar', 520, 0, 'BOWL', 'BWL', 'SPIN', 4, 45, 112, 81, 7.8, 0],
+        ['Gurjapneet Singh', 220, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 76, 8.3, 0],
+        ['Mukesh Choudhary', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 77, 8.4, 0],
+        ['Ramakrishna Ghosh', 30, 0, 'AR', 'BWL', 'PACE', 2, 65, 130, 71, 8.5, 0],
+        ['Shreyas Gopal', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 52, 118, 76, 8.0, 0]
+      ]
+    },
+    DC: {
+      code: 'DC', name: 'Delhi Capitals', color: '#004C93', group: 'A', seed: 4, purseLakhs: 3950,
+      players: [
+        ['KL Rahul', 1400, 0, 'WK', 'OPN', 'NONE', 0, 89, 141, 20, 9.5, 0],
+        ['Prithvi Shaw', 75, 0, 'BAT', 'OPN', 'NONE', 0, 79, 149, 20, 9.5, 0],
+        ['Rishabh Pant', 1500, 0, 'WK', 'MID', 'NONE', 0, 90, 152, 20, 9.5, 1],
+        ['Tristan Stubbs', 1000, 1, 'WK', 'MID', 'SPIN', 1, 87, 164, 50, 8.6, 0],
+        ['David Miller', 200, 1, 'BAT', 'FIN', 'NONE', 0, 84, 148, 20, 9.5, 0],
+        ['Ashutosh Sharma', 380, 0, 'BAT', 'FIN', 'NONE', 0, 81, 166, 20, 9.5, 0],
+        ['Sameer Rizvi', 95, 0, 'BAT', 'FIN', 'SPIN', 1, 75, 146, 40, 8.9, 0],
+        ['Axar Patel', 1650, 0, 'AR', 'FIN', 'SPIN', 4, 83, 143, 86, 7.3, 0],
+        ['Vipraj Nigam', 50, 0, 'AR', 'BWL', 'SPIN', 4, 68, 145, 78, 7.9, 0],
+        ['Auqib Dar', 840, 0, 'BOWL', 'BWL', 'PACE', 4, 52, 122, 81, 8.1, 0],
+        ['Kyle Jamieson', 200, 1, 'BOWL', 'BWL', 'PACE', 4, 62, 132, 81, 8.2, 0],
+        ['Lungisani Ngidi', 200, 1, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 82, 8.3, 0],
+        ['Mukesh Kumar', 800, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 83, 8.4, 0],
+        ['Zeeshan Ansari', 40, 0, 'BOWL', 'BWL', 'SPIN', 4, 42, 110, 75, 8.0, 1],
+        ['Madhav Tiwari', 40, 0, 'AR', 'BWL', 'PACE', 2, 62, 130, 70, 8.5, 0],
+        ['Tripurana Vijay', 30, 0, 'AR', 'BWL', 'SPIN', 2, 60, 128, 70, 8.4, 0]
+      ]
+    },
+    GT: {
+      code: 'GT', name: 'Gujarat Titans', color: '#1B2133', group: 'B', seed: 5, purseLakhs: 875,
+      players: [
+        ['Shubman Gill', 1650, 0, 'BAT', 'OPN', 'NONE', 0, 91, 147, 20, 9.5, 0],
+        ['Sai Sudharsan', 850, 0, 'BAT', 'OPN', 'NONE', 0, 89, 144, 20, 9.5, 0],
+        ['Jos Buttler', 1575, 1, 'WK', 'TOP', 'NONE', 0, 91, 154, 20, 9.5, 0],
+        ['Tom Banton', 200, 1, 'WK', 'TOP', 'NONE', 0, 79, 148, 20, 9.5, 0],
+        ['Glenn Phillips', 200, 1, 'AR', 'MID', 'SPIN', 2, 83, 155, 68, 8.1, 0],
+        ['Anuj Rawat', 30, 0, 'WK', 'MID', 'NONE', 0, 73, 136, 20, 9.5, 0],
+        ['Kumar Kushagra', 65, 0, 'WK', 'MID', 'NONE', 0, 74, 139, 20, 9.5, 0],
+        ['Rahul Tewatia', 400, 0, 'AR', 'FIN', 'SPIN', 1, 80, 152, 58, 8.4, 0],
+        ['Washington Sundar', 320, 0, 'AR', 'FIN', 'SPIN', 3, 76, 135, 80, 7.6, 0],
+        ['Jason Holder', 700, 1, 'AR', 'FIN', 'PACE', 4, 74, 144, 82, 8.4, 0],
+        ['Rashid Khan', 1800, 1, 'AR', 'BWL', 'SPIN', 4, 72, 156, 92, 6.9, 0],
+        ['Kagiso Rabada', 1075, 1, 'BOWL', 'BWL', 'PACE', 4, 48, 118, 88, 8.1, 0],
+        ['Mohammad Siraj', 1225, 0, 'BOWL', 'BWL', 'PACE', 4, 40, 108, 86, 8.3, 0],
+        ['Prasidh Krishna', 950, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 85, 8.2, 0],
+        ['Harshal Patel', 400, 0, 'BOWL', 'BWL', 'PACE', 4, 58, 132, 83, 8.6, 1],
+        ['R. Sai Kishore', 200, 0, 'BOWL', 'BWL', 'SPIN', 4, 54, 124, 82, 7.5, 0],
+        ['Mohd. Arshad Khan', 130, 0, 'AR', 'BWL', 'PACE', 3, 66, 140, 75, 8.6, 0],
+        ['Gurnoor Singh Brar', 130, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 75, 8.5, 0],
+        ['Ashok Sharma', 90, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 74, 8.6, 0],
+        ['Manav Suthar', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 50, 118, 75, 7.9, 0],
+        ['Nishant Sindhu', 30, 0, 'AR', 'BWL', 'SPIN', 2, 66, 132, 71, 8.2, 0],
+        ['Jayant Yadav', 75, 0, 'AR', 'BWL', 'SPIN', 3, 60, 120, 73, 7.8, 0]
+      ]
+    },
+    KKR: {
+      code: 'KKR', name: 'Kolkata Knight Riders', color: '#3A225D', group: 'A', seed: 2, purseLakhs: 4165,
+      players: [
+        ['Finn Allen', 200, 1, 'WK', 'OPN', 'NONE', 0, 84, 164, 20, 9.5, 0],
+        ['Sunil Narine', 1200, 1, 'AR', 'OPN', 'SPIN', 4, 83, 168, 89, 6.8, 0],
+        ['Angkrish Raghuvanshi', 300, 0, 'BAT', 'TOP', 'NONE', 0, 81, 148, 20, 9.5, 0],
+        ['Tim Seifert', 150, 1, 'WK', 'TOP', 'NONE', 0, 80, 147, 20, 9.5, 0],
+        ['Cameron Green', 2520, 1, 'AR', 'MID', 'PACE', 3, 88, 154, 81, 8.4, 0],
+        ['Manish Pandey', 75, 0, 'BAT', 'MID', 'NONE', 0, 76, 132, 20, 9.5, 0],
+        ['Rinku Singh', 1300, 0, 'BAT', 'FIN', 'NONE', 0, 87, 156, 20, 9.5, 0],
+        ['Rovman Powell', 150, 1, 'BAT', 'FIN', 'PACE', 1, 81, 158, 45, 9.1, 0],
+        ['Ramandeep Singh', 400, 0, 'AR', 'FIN', 'PACE', 2, 79, 162, 68, 8.7, 0],
+        ['Anukul Roy', 40, 0, 'AR', 'BWL', 'SPIN', 3, 66, 134, 74, 7.9, 0],
+        ['Harshit Rana', 400, 0, 'BOWL', 'BWL', 'PACE', 4, 52, 126, 85, 8.4, 0],
+        ['Varun Chakaravarthy', 1200, 0, 'BOWL', 'BWL', 'SPIN', 4, 34, 98, 90, 7.1, 0],
+        ['Vaibhav Arora', 180, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 80, 8.4, 0],
+        ['Kartik Tyagi', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 76, 8.7, 0],
+        ['Prashant Solanki', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 35, 100, 74, 8.1, 0],
+        ['Sarthak Ranjan', 30, 0, 'BAT', 'MID', 'NONE', 0, 70, 134, 20, 9.5, 0],
+        ['Saurabh Dubey', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 72, 8.6, 0]
+      ]
+    },
+    LSG: {
+      code: 'LSG', name: 'Lucknow Super Giants', color: '#0057E7', group: 'A', seed: 5, purseLakhs: 4745,
+      players: [
+        ['Mitchell Marsh', 340, 1, 'AR', 'OPN', 'PACE', 2, 86, 152, 72, 8.5, 0],
+        ['Aiden Markram', 200, 1, 'BAT', 'OPN', 'SPIN', 1, 84, 141, 54, 8.2, 0],
+        ['Nicholas Pooran', 2100, 1, 'WK', 'TOP', 'NONE', 0, 92, 166, 20, 9.5, 0],
+        ['Josh Inglis', 860, 1, 'WK', 'TOP', 'NONE', 0, 84, 155, 20, 9.5, 0],
+        ['Ayush Badoni', 400, 0, 'BAT', 'MID', 'SPIN', 1, 80, 145, 45, 8.6, 0],
+        ['Abdul Samad', 420, 0, 'BAT', 'FIN', 'SPIN', 1, 79, 158, 42, 9.0, 0],
+        ['Sam Curran', 240, 1, 'AR', 'FIN', 'PACE', 4, 79, 144, 82, 8.5, 1],
+        ['Shahbaz Ahmed', 240, 0, 'AR', 'FIN', 'SPIN', 3, 73, 135, 77, 7.9, 0],
+        ['Kuldeep Yadav', 1325, 0, 'BOWL', 'BWL', 'SPIN', 4, 44, 110, 90, 7.2, 1],
+        ['Mayank Yadav', 1100, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 86, 7.9, 0],
+        ['Mohsin Khan', 400, 0, 'BOWL', 'BWL', 'PACE', 4, 42, 112, 82, 8.1, 0],
+        ['Digvesh Rathi', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 40, 108, 81, 7.4, 0],
+        ['Akash Singh', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 104, 76, 8.5, 0],
+        ['Prince Yadav', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 76, 8.5, 0],
+        ['Arjun Tendulkar', 30, 0, 'AR', 'BWL', 'PACE', 3, 56, 124, 73, 8.6, 0],
+        ['Arshin Kulkarni', 30, 0, 'AR', 'OPN', 'PACE', 2, 72, 138, 66, 8.7, 0],
+        ['Akshat Raghuwanshi', 220, 0, 'BAT', 'MID', 'NONE', 0, 73, 140, 20, 9.5, 0],
+        ['Mukul Choudhary', 260, 0, 'WK', 'MID', 'NONE', 0, 73, 138, 20, 9.5, 0]
+      ]
+    },
+    MI: {
+      code: 'MI', name: 'Mumbai Indians', color: '#004BA0', group: 'A', seed: 1, purseLakhs: 3260,
+      players: [
+        ['Rohit Sharma', 1630, 0, 'BAT', 'OPN', 'NONE', 0, 88, 148, 20, 9.5, 0],
+        ['Quinton de Kock', 100, 1, 'WK', 'OPN', 'NONE', 0, 85, 146, 20, 9.5, 0],
+        ['Ryan Rickelton', 100, 1, 'WK', 'OPN', 'NONE', 0, 84, 152, 20, 9.5, 0],
+        ['Suryakumar Yadav', 1635, 0, 'BAT', 'TOP', 'NONE', 0, 93, 165, 20, 9.5, 0],
+        ['Tilak Varma', 800, 0, 'BAT', 'MID', 'SPIN', 1, 88, 150, 46, 8.5, 0],
+        ['Will Jacks', 525, 1, 'AR', 'TOP', 'SPIN', 2, 84, 156, 68, 8.3, 0],
+        ['Naman Dhir', 525, 0, 'AR', 'FIN', 'SPIN', 1, 80, 156, 56, 8.5, 0],
+        ['Sherfane Rutherford', 260, 1, 'BAT', 'FIN', 'PACE', 1, 80, 154, 44, 9.0, 0],
+        ['Mitchell Santner', 200, 1, 'AR', 'BWL', 'SPIN', 4, 68, 132, 84, 7.2, 0],
+        ['Corbin Bosch', 75, 1, 'AR', 'BWL', 'PACE', 4, 66, 136, 79, 8.2, 0],
+        ['Shardul Thakur', 200, 0, 'AR', 'BWL', 'PACE', 4, 64, 138, 80, 8.8, 0],
+        ['Jasprit Bumrah', 1800, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 96, 6.6, 0],
+        ['Arshdeep Singh', 1800, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 88, 8.1, 1],
+        ['Ashwani Kumar', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 77, 8.4, 0],
+        ['Raghu Sharma', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 38, 104, 73, 8.0, 0],
+        ['Raj Angad Bawa', 30, 0, 'AR', 'FIN', 'PACE', 2, 70, 138, 70, 8.6, 0]
+      ]
+    },
+    PBKS: {
+      code: 'PBKS', name: 'Punjab Kings', color: '#DD1F2D', group: 'B', seed: 4, purseLakhs: 1860,
+      players: [
+        ['Priyansh Arya', 380, 0, 'BAT', 'OPN', 'NONE', 0, 83, 158, 20, 9.5, 0],
+        ['Prabhsimran Singh', 400, 0, 'WK', 'OPN', 'NONE', 0, 83, 154, 20, 9.5, 0],
+        ['Shreyas Iyer', 2675, 0, 'BAT', 'TOP', 'NONE', 0, 90, 146, 20, 9.5, 0],
+        ['Marcus Stoinis', 1100, 1, 'AR', 'MID', 'PACE', 3, 85, 152, 78, 8.6, 0],
+        ['Hardik Pandya', 1800, 0, 'AR', 'FIN', 'PACE', 4, 88, 158, 84, 8.4, 1],
+        ['Cooper Connolly', 300, 1, 'AR', 'MID', 'SPIN', 2, 78, 146, 70, 8.1, 0],
+        ['Shashank Singh', 550, 0, 'BAT', 'FIN', 'PACE', 1, 84, 160, 45, 8.9, 0],
+        ['Azmatullah Omarzai', 240, 1, 'AR', 'FIN', 'PACE', 3, 78, 145, 79, 8.4, 0],
+        ['Marco Jansen', 700, 1, 'AR', 'BWL', 'PACE', 4, 72, 144, 85, 8.1, 0],
+        ['Harpreet Brar', 150, 0, 'AR', 'BWL', 'SPIN', 4, 64, 128, 80, 7.5, 0],
+        ['Yuzvendra Chahal', 1800, 0, 'BOWL', 'BWL', 'SPIN', 4, 34, 95, 89, 7.6, 0],
+        ['Ben Dwarshuis', 440, 1, 'BOWL', 'BWL', 'PACE', 4, 56, 130, 80, 8.3, 0],
+        ['Xavier Bartlett', 80, 1, 'BOWL', 'BWL', 'PACE', 4, 52, 124, 81, 8.1, 0],
+        ['Vyshak Vijaykumar', 180, 0, 'BOWL', 'BWL', 'PACE', 4, 38, 105, 79, 8.5, 0],
+        ['Yash Thakur', 160, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 79, 8.6, 0],
+        ['Suryansh Shedge', 30, 0, 'AR', 'FIN', 'PACE', 2, 74, 154, 70, 8.7, 0],
+        ['Vishnu Vinod', 95, 0, 'WK', 'MID', 'NONE', 0, 74, 142, 20, 9.5, 0],
+        ['Harnoor Pannu', 30, 0, 'BAT', 'OPN', 'NONE', 0, 71, 134, 20, 9.5, 0],
+        ['Musheer Khan', 30, 0, 'AR', 'TOP', 'SPIN', 2, 73, 135, 68, 8.2, 0]
+      ]
+    },
+    RCB: {
+      code: 'RCB', name: 'Royal Challengers Bengaluru', color: '#EC1C24', group: 'B', seed: 3, purseLakhs: 1415,
+      players: [
+        ['Virat Kohli', 2100, 0, 'BAT', 'OPN', 'NONE', 0, 94, 146, 20, 9.5, 0],
+        ['Phil Salt', 1150, 1, 'WK', 'OPN', 'NONE', 0, 88, 164, 20, 9.5, 0],
+        ['Devdutt Padikkal', 200, 0, 'BAT', 'TOP', 'NONE', 0, 80, 138, 20, 9.5, 0],
+        ['Rajat Patidar', 1100, 0, 'BAT', 'MID', 'NONE', 0, 87, 156, 20, 9.5, 0],
+        ['Venkatesh Iyer', 700, 0, 'AR', 'MID', 'PACE', 1, 84, 148, 56, 8.8, 0],
+        ['Jordan Cox', 75, 1, 'WK', 'MID', 'NONE', 0, 77, 145, 20, 9.5, 0],
+        ['Jitesh Sharma', 1100, 0, 'WK', 'FIN', 'NONE', 0, 83, 158, 20, 9.5, 0],
+        ['Tim David', 300, 1, 'BAT', 'FIN', 'NONE', 0, 84, 168, 20, 9.5, 0],
+        ['Romario Shepherd', 150, 1, 'AR', 'FIN', 'PACE', 3, 78, 164, 78, 8.8, 0],
+        ['Krunal Pandya', 575, 0, 'AR', 'FIN', 'SPIN', 4, 76, 136, 82, 7.4, 0],
+        ['Bhuvneshwar Kumar', 1075, 0, 'BOWL', 'BWL', 'PACE', 4, 50, 115, 85, 7.8, 0],
+        ['Josh Hazlewood', 1250, 1, 'BOWL', 'BWL', 'PACE', 4, 38, 102, 90, 7.4, 0],
+        ['Yash Dayal', 500, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 100, 82, 8.4, 0],
+        ['Rasikh Dar', 600, 0, 'BOWL', 'BWL', 'PACE', 4, 44, 116, 81, 8.5, 0],
+        ['Suyash Sharma', 260, 0, 'BOWL', 'BWL', 'SPIN', 4, 34, 96, 81, 7.8, 0],
+        ['Nuwan Thushara', 160, 1, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 81, 8.2, 0],
+        ['Jacob Duffy', 200, 1, 'BOWL', 'BWL', 'PACE', 4, 38, 104, 80, 8.3, 0],
+        ['Abhinandan Singh', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 73, 8.5, 0],
+        ['Kanishk Chouhan', 30, 0, 'AR', 'BWL', 'SPIN', 2, 62, 130, 70, 8.3, 0],
+        ['Vicky Ostwal', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 48, 114, 74, 7.9, 0]
+      ]
+    },
+    RR: {
+      code: 'RR', name: 'Rajasthan Royals', color: '#EA1A85', group: 'A', seed: 3, purseLakhs: 2705,
+      players: [
+        ['Yashasvi Jaiswal', 1800, 0, 'BAT', 'OPN', 'NONE', 0, 91, 156, 20, 9.5, 0],
+        ['Vaibhav Sooryavanshi', 110, 0, 'BAT', 'OPN', 'NONE', 0, 81, 162, 20, 9.5, 0],
+        ['Lhuan-dre Pretorius', 30, 1, 'WK', 'OPN', 'NONE', 0, 79, 152, 20, 9.5, 0],
+        ['Riyan Parag', 1400, 0, 'AR', 'TOP', 'SPIN', 2, 86, 152, 66, 8.3, 0],
+        ['Dhruv Jurel', 1400, 0, 'WK', 'MID', 'NONE', 0, 83, 146, 20, 9.5, 0],
+        ['Donovan Ferreira', 100, 1, 'WK', 'FIN', 'SPIN', 1, 79, 156, 52, 8.5, 0],
+        ['Dasun Shanaka', 200, 1, 'AR', 'FIN', 'PACE', 2, 78, 146, 72, 8.6, 0],
+        ['Ravindra Jadeja', 1400, 0, 'AR', 'FIN', 'SPIN', 4, 82, 140, 86, 7.4, 0],
+        ['Shubham Dubey', 80, 0, 'BAT', 'FIN', 'NONE', 0, 76, 150, 20, 9.5, 0],
+        ['Jofra Archer', 1250, 1, 'BOWL', 'BWL', 'PACE', 4, 54, 134, 88, 7.9, 0],
+        ['Mohammed Shami', 800, 0, 'BOWL', 'BWL', 'PACE', 4, 42, 112, 87, 8.0, 1],
+        ['Ravi Bishnoi', 720, 0, 'BOWL', 'BWL', 'SPIN', 4, 40, 106, 86, 7.5, 0],
+        ['Sandeep Sharma', 400, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 100, 83, 7.9, 0],
+        ['Nandre Burger', 350, 1, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 83, 8.2, 0],
+        ['Manimaran Siddharth', 75, 0, 'BOWL', 'BWL', 'SPIN', 4, 38, 105, 76, 7.7, 1],
+        ['Sushant Mishra', 90, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 75, 8.5, 0],
+        ['Aman Rao Perala', 30, 0, 'BAT', 'MID', 'NONE', 0, 70, 135, 20, 9.5, 0],
+        ['Brijesh Sharma', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 72, 8.6, 0],
+        ['Yash Raj Punja', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 36, 102, 72, 8.2, 0]
+      ]
+    },
+    SRH: {
+      code: 'SRH', name: 'Sunrisers Hyderabad', color: '#F26522', group: 'B', seed: 2, purseLakhs: 4015,
+      players: [
+        ['Abhishek Sharma', 1400, 0, 'AR', 'OPN', 'SPIN', 1, 90, 174, 54, 8.4, 0],
+        ['Ishan Kishan', 1125, 0, 'WK', 'OPN', 'NONE', 0, 86, 152, 20, 9.5, 0],
+        ['Nitish Kumar Reddy', 600, 0, 'AR', 'TOP', 'PACE', 2, 84, 148, 70, 8.5, 0],
+        ['Heinrich Klaasen', 2300, 1, 'WK', 'MID', 'NONE', 0, 94, 172, 20, 9.5, 0],
+        ['Aniket Verma', 30, 0, 'BAT', 'MID', 'NONE', 0, 80, 162, 20, 9.5, 0],
+        ['Smaran Ravichandran', 30, 0, 'BAT', 'MID', 'NONE', 0, 76, 142, 20, 9.5, 0],
+        ['Salil Arora', 150, 0, 'WK', 'FIN', 'NONE', 0, 75, 146, 20, 9.5, 0],
+        ['Pat Cummins', 1800, 1, 'BOWL', 'BWL', 'PACE', 4, 66, 142, 88, 8.1, 0],
+        ['Brydon Carse', 100, 1, 'AR', 'BWL', 'PACE', 4, 68, 140, 81, 8.3, 0],
+        ['Nathan Ellis', 200, 1, 'BOWL', 'BWL', 'PACE', 4, 44, 114, 84, 8.0, 1],
+        ['Khaleel Ahmed', 480, 0, 'BOWL', 'BWL', 'PACE', 4, 35, 100, 83, 8.3, 1],
+        ['T. Natarajan', 500, 0, 'BOWL', 'BWL', 'PACE', 4, 34, 98, 84, 8.2, 1],
+        ['Eshan Malinga', 120, 1, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 80, 8.3, 0],
+        ['Harsh Dubey', 30, 0, 'AR', 'BWL', 'SPIN', 4, 64, 130, 78, 7.7, 0],
+        ['Krains Fuletra', 30, 0, 'BOWL', 'BWL', 'SPIN', 4, 38, 104, 73, 8.1, 0],
+        ['Praful Hinge', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 73, 8.5, 0],
+        ['Sakib Hussain', 30, 0, 'BOWL', 'BWL', 'PACE', 4, 36, 102, 74, 8.5, 0],
+        ['Shivang Kumar', 30, 0, 'AR', 'FIN', 'SPIN', 2, 68, 136, 70, 8.3, 0]
+      ]
+    }
+  };
+
+  /* ==================== 3. OFFICIAL DEC 3, 2026 AUCTION LIST (ALL 282 PLAYERS, SETS 1–39) ==================== */
+  // Compact tuple: [sr, set, name, country, role, slot, bowlType, quota, baseLakhs, estLakhs, batOvr, srVal, bowlOvr, econ]
+  const AUCTION_TUPLES = [
+    [1,'BA1','Bevon Jacobs','New Zealand','BAT','FIN','PACE',1,200,320,77,154,48,8.8],
+    [2,'BA1','Daryl Mitchell','New Zealand','BAT','MID','PACE',1,200,550,84,142,58,8.6],
+    [3,'BA1','Jake Fraser-McGurk','Australia','BAT','OPN','NONE',0,200,680,82,172,20,9.5],
+    [4,'BA1','Karun Nair','India','BAT','TOP','SPIN',0,75,180,79,144,35,9.0],
+    [5,'BA1','Pathum Nissanka','Sri Lanka','BAT','OPN','NONE',0,75,340,83,140,20,9.5],
+    [6,'BA1','Shimron Hetmyer','West Indies','BAT','FIN','NONE',0,200,720,85,160,20,9.5],
+    [7,'BA1','Sineth Jayawardena','Sri Lanka','BAT','OPN','SPIN',0,75,90,74,138,38,8.9],
+    [8,'AL1','Ben Stokes','England','AR','MID','PACE',3,200,1150,85,146,81,8.3],
+    [9,'AL1','Deepak Hooda','India','AR','MID','SPIN',1,75,140,76,138,54,8.5],
+    [10,'AL1','Dian Forrester','South Africa','AR','FIN','PACE',2,75,95,73,144,70,8.6],
+    [11,'AL1','Duan Jansen','South Africa','AR','BWL','PACE',3,100,140,66,134,76,8.4],
+    [12,'AL1','Nathan Smith','New Zealand','AR','BWL','PACE',3,100,160,68,136,77,8.3],
+    [13,'AL1','Rachin Ravindra','New Zealand','AR','OPN','SPIN',1,200,620,84,144,64,8.2],
+    [14,'AL1','Shamar Springer','West Indies','AR','FIN','PACE',3,75,110,72,144,74,8.6],
+    [15,'AL1','Wanindu Hasaranga','Sri Lanka','AR','BWL','SPIN',4,200,780,72,142,87,7.5],
+    [16,'WK1','Connor Esterhuizen','South Africa','WK','MID','NONE',0,75,100,75,144,20,9.5],
+    [17,'WK1','Kusal Mendis','Sri Lanka','WK','OPN','NONE',0,100,220,80,145,20,9.5],
+    [18,'WK1','Rahul Tripathi','India','WK','TOP','NONE',0,75,240,80,148,20,9.5],
+    [19,'WK1','Shai Hope','West Indies','WK','TOP','NONE',0,200,320,82,140,20,9.5],
+    [20,'FA1','Akash Deep','India','BOWL','BWL','PACE',4,100,280,44,114,80,8.4],
+    [21,'FA1','Anrich Nortje','South Africa','BOWL','BWL','PACE',4,200,650,36,102,85,8.3],
+    [22,'FA1','Avesh Khan','India','BOWL','BWL','PACE',4,200,740,38,106,84,8.4],
+    [23,'FA1','Deepak Chahar','India','BOWL','BWL','PACE',4,200,680,56,128,83,8.0],
+    [24,'FA1','Jaydev Unadkat','India','BOWL','BWL','PACE',4,100,220,48,118,79,8.5],
+    [25,'FA1','Matheesha Pathirana','Sri Lanka','BOWL','BWL','PACE',4,200,1180,32,95,89,7.7],
+    [26,'FA1','Trent Boult','New Zealand','BOWL','BWL','PACE',4,200,1050,44,115,89,7.6],
+    [27,'FA1','Tushar Deshpande','India','BOWL','BWL','PACE',4,100,460,38,105,82,8.5],
+    [28,'SP1','Allah Mohammad Ghazanfar','Afghanistan','BOWL','BWL','SPIN',4,150,480,42,110,84,7.3],
+    [29,'SP1','Arab Gul','Afghanistan','BOWL','BWL','SPIN',4,75,110,38,104,76,7.8],
+    [30,'SP1','Maheesh Theekshana','Sri Lanka','BOWL','BWL','SPIN',4,100,440,44,110,84,7.5],
+    [31,'SP1','Mujeeb Ur Rahman','Afghanistan','BOWL','BWL','SPIN',4,200,420,46,114,83,7.5],
+    [32,'UBA1','Himmat Singh','India','BAT','MID','SPIN',0,30,50,72,136,35,9.0],
+    [33,'UBA1','Mahipal Lomror','India','BAT','MID','SPIN',1,40,160,77,146,50,8.5],
+    [34,'UBA1','Nitish Rana','India','BAT','TOP','SPIN',1,50,420,82,146,56,8.4],
+    [35,'UBA1','Pukhraj Mann','India','BAT','OPN','NONE',0,30,40,70,134,20,9.5],
+    [36,'UBA1','Sahil Parakh','India','BAT','OPN','NONE',0,30,50,71,142,20,9.5],
+    [37,'UBA1','Shahrukh Khan','India','BAT','FIN','SPIN',1,30,360,80,158,48,8.7],
+    [38,'UBA1','Uday Saharan','India','BAT','TOP','NONE',0,30,50,71,132,20,9.5],
+    [39,'UBA1','Yash Dhull','India','BAT','TOP','NONE',0,30,75,74,136,20,9.5],
+    [40,'UAL1','Khilan Patel','India','AR','BWL','SPIN',3,30,45,64,130,71,8.1],
+    [41,'UAL1','Krish Bhagat','India','AR','BWL','PACE',3,30,45,64,132,71,8.5],
+    [42,'UAL1','M Hemanth Reddy','India','AR','MID','SPIN',2,30,40,68,136,68,8.4],
+    [43,'UAL1','Manvanth Kumar','India','AR','BWL','PACE',3,30,50,66,136,72,8.5],
+    [44,'UAL1','Nehal Wadhera','India','AR','MID','SPIN',1,30,380,81,150,44,8.7],
+    [45,'UAL1','Prashant Veer','India','AR','BWL','SPIN',3,30,60,68,134,73,8.0],
+    [46,'UAL1','Sukhdeep Singh Bajwa','India','AR','FIN','PACE',2,30,40,67,135,68,8.6],
+    [47,'UAL1','Vikalp Tiwari','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [48,'UWK1','Abishek Porel','India','WK','OPN','NONE',0,40,380,81,152,20,9.5],
+    [49,'UWK1','Bipin Saurabh','India','WK','OPN','NONE',0,30,45,71,140,20,9.5],
+    [50,'UWK1','Mohammed Azharuddeen','India','WK','OPN','NONE',0,30,65,73,144,20,9.5],
+    [51,'UWK1','Ravi Singh','India','WK','MID','NONE',0,30,45,70,138,20,9.5],
+    [52,'UWK1','SDNV Prasad','India','WK','MID','NONE',0,30,40,69,136,20,9.5],
+    [53,'UWK1','Siddharth Joon','India','WK','TOP','NONE',0,30,40,69,136,20,9.5],
+    [54,'UWK1','Tejasvi Dahiya','India','WK','FIN','NONE',0,30,50,71,142,20,9.5],
+    [55,'UWK1','Yash Dalal','India','WK','TOP','NONE',0,30,40,69,135,20,9.5],
+    [56,'UFA1','Abhilash Shetty','India','BOWL','BWL','PACE',4,30,60,36,102,75,8.4],
+    [57,'UFA1','Mohammed Izhar','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.5],
+    [58,'UFA1','Money Grewal','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.5],
+    [59,'UFA1','Naman Tiwari','India','BOWL','BWL','PACE',4,30,65,36,102,75,8.4],
+    [60,'UFA1','Onkar Tarmale','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.5],
+    [61,'UFA1','Pratyush Kumar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [62,'UFA1','Raj Limbani','India','BOWL','BWL','PACE',4,30,65,42,112,75,8.4],
+    [63,'UFA1','Satyanarayana Raju','India','BOWL','BWL','PACE',4,30,55,38,105,74,8.5],
+    [64,'USP1','Badal Rawat','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [65,'USP1','Bailapudi Yeswanth','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [66,'USP1','Gurdeep Singh Sodhi','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [67,'USP1','Kartik Chadha','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [68,'USP1','Kumar Kartikeya','India','BOWL','BWL','SPIN',4,30,95,40,106,77,7.8],
+    [69,'USP1','Mayank Markande','India','BOWL','BWL','SPIN',4,30,140,42,110,79,7.9],
+    [70,'USP1','Satvik Deswal','India','BOWL','BWL','SPIN',4,30,45,38,104,72,8.0],
+    [71,'USP1','Shivam Shukla','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [72,'AL2','Dan Lawrence','England','AR','TOP','SPIN',1,200,220,78,140,56,8.4],
+    [73,'AL2','James Coles','England','AR','MID','SPIN',2,75,95,74,138,71,8.1],
+    [74,'AL2','Keemo Paul','West Indies','AR','FIN','PACE',3,150,180,71,144,76,8.6],
+    [75,'AL2','Michael Bracewell','New Zealand','AR','FIN','SPIN',3,200,340,79,146,78,7.8],
+    [76,'AL2','Nikhil Chaudhary','Australia','AR','FIN','SPIN',2,100,130,75,148,70,8.3],
+    [77,'AL2','Tom Curran','England','AR','BWL','PACE',4,200,240,70,138,78,8.7],
+    [78,'AL2','Wiaan Mulder','South Africa','AR','MID','PACE',3,200,280,76,138,78,8.3],
+    [79,'AL2','Will Sutherland','Australia','AR','FIN','PACE',3,75,120,72,140,75,8.5],
+    [80,'FA2','Kuldeep Sen','India','BOWL','BWL','PACE',4,75,160,36,102,78,8.5],
+    [81,'FA2','Mahli Beardman','Australia','BOWL','BWL','PACE',4,200,260,38,105,78,8.3],
+    [82,'FA2','Riley Meredith','Australia','BOWL','BWL','PACE',4,150,240,35,100,80,8.5],
+    [83,'FA2','Shamar Joseph','West Indies','BOWL','BWL','PACE',4,75,260,40,110,81,8.4],
+    [84,'FA2','Shivam Mavi','India','BOWL','BWL','PACE',4,75,180,46,118,78,8.5],
+    [85,'FA2','Sonny Baker','England','BOWL','BWL','PACE',4,200,230,36,102,77,8.4],
+    [86,'FA2','Spencer Johnson','Australia','BOWL','BWL','PACE',4,200,480,40,108,83,8.2],
+    [87,'FA2','Umran Malik','India','BOWL','BWL','PACE',4,75,220,36,102,79,8.9],
+    [88,'UBA2','Aaryavir Sehwag','India','BAT','OPN','NONE',0,30,50,70,142,20,9.5],
+    [89,'UBA2','Abhinav Manohar','India','BAT','FIN','NONE',0,30,190,78,154,20,9.5],
+    [90,'UBA2','Ashwin Hebbar','India','BAT','OPN','PACE',0,30,45,71,134,35,9.0],
+    [91,'UBA2','Atharva Taide','India','BAT','OPN','SPIN',0,30,85,75,140,36,8.9],
+    [92,'UBA2','Balasubramaniam Sachin','India','BAT','OPN','NONE',0,30,40,70,136,20,9.5],
+    [93,'UBA2','Kodimela Himateja','India','BAT','MID','NONE',0,30,40,70,136,20,9.5],
+    [94,'UBA2','Shikhar Mohan','India','BAT','OPN','NONE',0,30,40,69,134,20,9.5],
+    [95,'UBA2','Vihaan Malhotra','India','BAT','TOP','SPIN',0,30,55,72,138,38,8.8],
+    [96,'UAL2','Emanjot Singh Chahal','India','AR','BWL','SPIN',3,30,40,62,126,70,8.1],
+    [97,'UAL2','Karan Lal','India','AR','OPN','SPIN',2,30,45,69,140,68,8.3],
+    [98,'UAL2','Mangesh Yadav','India','AR','BWL','PACE',3,30,50,64,132,72,8.5],
+    [99,'UAL2','Md Kounain Quraishi','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [100,'UAL2','Nachiket Bhute','India','AR','BWL','PACE',3,30,45,65,134,71,8.5],
+    [101,'UAL2','Samant Jakhar','India','AR','FIN','PACE',2,30,40,66,136,69,8.6],
+    [102,'UAL2','Sanvir Singh','India','AR','FIN','PACE',2,30,75,72,146,68,8.7],
+    [103,'UAL2','Yudhvir Singh','India','AR','BWL','PACE',3,30,90,64,136,75,8.5],
+    [104,'UWK2','Andries Gous','USA','WK','OPN','NONE',0,50,120,77,146,20,9.5],
+    [105,'UWK2','Aryan Juyal','India','WK','OPN','NONE',0,30,55,72,138,20,9.5],
+    [106,'UWK2','Harvansh Pangalia','India','WK','FIN','NONE',0,30,50,71,146,20,9.5],
+    [107,'UWK2','Harvik Desai','India','WK','OPN','NONE',0,30,50,72,136,20,9.5],
+    [108,'UWK2','Kunal Chandela','India','WK','TOP','NONE',0,30,40,70,134,20,9.5],
+    [109,'UWK2','Kunal Singh Rathore','India','WK','FIN','NONE',0,30,50,71,142,20,9.5],
+    [110,'UWK2','Robin Minz','India','WK','FIN','NONE',0,30,95,74,154,20,9.5],
+    [111,'UWK2','Ruchit Ahir','India','WK','MID','NONE',0,30,45,70,138,20,9.5],
+    [112,'UFA2','Chetan Sakariya','India','BOWL','BWL','PACE',4,30,90,38,104,77,8.3],
+    [113,'UFA2','Harsh Raj','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [114,'UFA2','Ishant Sharma','India','BOWL','BWL','PACE',4,50,110,36,100,78,8.4],
+    [115,'UFA2','M Nidheesh','India','BOWL','BWL','PACE',4,30,45,35,100,73,8.4],
+    [116,'UFA2','Rishabh Rajput','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [117,'UFA2','Safvan Patel','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [118,'UFA2','Simarjeet Singh','India','BOWL','BWL','PACE',4,30,110,38,104,78,8.5],
+    [119,'UFA2','Vivek Shelar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [120,'USP2','Amit Kumar','India','BOWL','BWL','SPIN',4,30,45,36,100,72,8.1],
+    [121,'USP2','Jhathavedh Subramanyan','India','BOWL','BWL','SPIN',4,30,45,36,100,72,8.1],
+    [122,'USP2','Karthik B Nair','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [123,'USP2','Mohit Rathee','India','BOWL','BWL','SPIN',4,30,45,42,110,72,8.1],
+    [124,'USP2','Rahul Bhutra','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [125,'USP2','Rohan Bhutra','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [126,'USP2','Vignesh Puthur','India','BOWL','BWL','SPIN',4,30,85,38,104,77,7.8],
+    [127,'USP2','Vishal Nishad','India','BOWL','BWL','SPIN',4,30,45,36,100,72,8.0],
+    [128,'AL3','Daniel Sams','Australia','AR','BWL','PACE',4,150,210,68,140,78,8.6],
+    [129,'AL3','David Wiese','South Africa','AR','FIN','PACE',3,150,190,74,148,75,8.5],
+    [130,'AL3','Matthew Forde','West Indies','AR','BWL','PACE',3,125,170,70,142,77,8.4],
+    [131,'AL3','Mohammad Nabi','Afghanistan','AR','FIN','SPIN',3,100,180,75,142,78,7.7],
+    [132,'AL3','Ngobani Mokoena','South Africa','AR','BWL','PACE',3,75,95,66,136,74,8.5],
+    [133,'AL3','Roston Chase','West Indies','AR','MID','SPIN',2,75,140,76,136,74,7.9],
+    [134,'FA3','Adam Milne','New Zealand','BOWL','BWL','PACE',4,200,260,42,112,81,8.3],
+    [135,'FA3','Blessing Muzarabani','Zimbabwe','BOWL','BWL','PACE',4,75,180,38,105,81,8.1],
+    [136,'FA3','Dilshan Madushanka','Sri Lanka','BOWL','BWL','PACE',4,75,190,35,100,80,8.4],
+    [137,'FA3','Fazalhaq Farooqi','Afghanistan','BOWL','BWL','PACE',4,200,320,35,100,83,8.1],
+    [138,'FA3','Gerald Coetzee','South Africa','BOWL','BWL','PACE',4,200,460,52,126,83,8.5],
+    [139,'FA3','Ottneil Baartman','South Africa','BOWL','BWL','PACE',4,100,240,36,102,82,8.0],
+    [140,'FA3','Umesh Yadav','India','BOWL','BWL','PACE',4,100,160,46,120,79,8.6],
+    [141,'FA3',"Will O'Rourke",'New Zealand','BOWL','BWL','PACE',4,200,380,38,104,83,8.0],
+    [142,'UBA3','Ajay Mandal','India','BAT','MID','SPIN',1,30,45,70,136,52,8.4],
+    [143,'UBA3','Aman Mokhade','India','BAT','OPN','NONE',0,30,45,71,138,20,9.5],
+    [144,'UBA3','Ankit Kumar','India','BAT','TOP','NONE',0,30,45,71,136,20,9.5],
+    [145,'UBA3','Anmolpreet Singh','India','BAT','OPN','NONE',0,30,60,73,140,20,9.5],
+    [146,'UBA3','Jay Jain','India','BAT','MID','NONE',0,30,40,69,134,20,9.5],
+    [147,'UBA3','Manan Vohra','India','BAT','OPN','NONE',0,30,50,73,136,20,9.5],
+    [148,'UBA3','Paul Walter','England','BAT','FIN','PACE',2,50,90,74,146,70,8.6],
+    [149,'UBA3','Rahul Kumar','India','BAT','FIN','NONE',0,30,45,70,142,20,9.5],
+    [150,'UAL3','Arjun Rajput','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [151,'UAL3','Ayush Vartak','India','AR','BWL','PACE',3,30,40,64,130,70,8.5],
+    [152,'UAL3','Deepesh Devendran','India','AR','BWL','PACE',3,30,45,65,134,71,8.5],
+    [153,'UAL3','Kartik Yadav','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [154,'UAL3','Mohit Ulva','India','AR','FIN','PACE',2,30,40,65,134,68,8.6],
+    [155,'UAL3','RS Ambrish','India','AR','MID','PACE',2,30,50,68,136,70,8.5],
+    [156,'UAL3','Tripuresh Singh','India','AR','BWL','PACE',3,30,45,65,134,71,8.5],
+    [157,'UAL3','Varun Bisht','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [158,'UWK3','Abhishek Pathak','India','WK','OPN','NONE',0,30,40,69,136,20,9.5],
+    [159,'UWK3','Aditya Raval','India','WK','MID','NONE',0,30,40,69,136,20,9.5],
+    [160,'UWK3','Ashish Siwach','India','WK','FIN','NONE',0,30,40,69,138,20,9.5],
+    [161,'UWK3','Athish SR','India','WK','TOP','NONE',0,30,40,69,136,20,9.5],
+    [162,'UWK3','Dinesh Bana','India','WK','FIN','NONE',0,30,55,71,148,20,9.5],
+    [163,'UWK3','Hardik Tamore','India','WK','MID','NONE',0,30,45,71,135,20,9.5],
+    [164,'UWK3','Rituraj Sharma','India','WK','TOP','NONE',0,30,40,69,136,20,9.5],
+    [165,'UWK3','Tushar Raheja','India','WK','OPN','NONE',0,30,55,72,144,20,9.5],
+    [166,'UFA3','Jakeem Pollard','West Indies','BOWL','BWL','PACE',4,40,55,38,105,73,8.5],
+    [167,'UFA3','KM Asif','India','BOWL','BWL','PACE',4,30,50,35,100,74,8.6],
+    [168,'UFA3','Kuldip Yadav','India','BOWL','BWL','PACE',4,30,50,36,102,74,8.5],
+    [169,'UFA3','Navpreet Singh','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [170,'UFA3','Pranav Ragavendra','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.5],
+    [171,'UFA3','Sahil Bhaskar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [172,'UFA3','Sayan Ghosh','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.6],
+    [173,'UFA3','Tom Balkin','Australia','BOWL','BWL','PACE',4,30,50,36,102,73,8.5],
+    [174,'USP3','Aniket Rahal','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [175,'USP3','Jassinder Singh','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [176,'USP3','Jikku Bright','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [177,'USP3','Jishan Adil','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [178,'USP3','Khairullah Nikmal','Afghanistan','BOWL','BWL','SPIN',4,30,45,36,100,73,8.0],
+    [179,'USP3','Mayur Patel','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [180,'USP3','Ramesh Kumar','India','BOWL','BWL','SPIN',4,30,45,42,112,71,8.1],
+    [181,'USP3','Tejpreet Singh','India','BOWL','BWL','SPIN',4,30,40,36,100,71,8.1],
+    [182,'AL4','Chris Green','Australia','AR','BWL','SPIN',4,75,140,66,132,78,7.6],
+    [183,'AL4','Dunith Wellalage','Sri Lanka','AR','BWL','SPIN',4,100,190,70,130,79,7.6],
+    [184,'AL4','Eathan Bosch','South Africa','AR','BWL','PACE',3,75,110,66,134,75,8.4],
+    [185,'AL4','Jason Smith','South Africa','AR','FIN','PACE',2,75,110,73,144,70,8.6],
+    [186,'AL4','Zak Foulkes','New Zealand','AR','BWL','PACE',3,100,160,68,136,77,8.3],
+    [187,'FA4','Billy Stanlake','Australia','BOWL','BWL','PACE',4,125,140,35,100,77,8.5],
+    [188,'FA4','Dushmantha Chameera','Sri Lanka','BOWL','BWL','PACE',4,100,220,38,104,80,8.3],
+    [189,'FA4','Kwena Maphaka','South Africa','BOWL','BWL','PACE',4,75,260,36,102,80,8.4],
+    [190,'FA4','Lizaad Williams','South Africa','BOWL','BWL','PACE',4,75,140,36,102,78,8.4],
+    [191,'FA4','Matthew Fisher','New Zealand','BOWL','BWL','PACE',4,100,130,38,104,77,8.4],
+    [192,'UBA4','Aarya Desai','India','BAT','TOP','NONE',0,30,45,71,135,20,9.5],
+    [193,'UBA4','Adarsh Singh','India','BAT','OPN','NONE',0,30,50,72,140,20,9.5],
+    [194,'UBA4','Danish Malewar','India','BAT','TOP','NONE',0,30,50,72,136,20,9.5],
+    [195,'UBA4','Parth Choudhary','India','BAT','MID','NONE',0,30,40,69,134,20,9.5],
+    [196,'UBA4','Rohan Kunnummal','India','BAT','OPN','NONE',0,30,65,74,144,20,9.5],
+    [197,'UBA4','Sachin Yadav','India','BAT','MID','NONE',0,30,40,69,134,20,9.5],
+    [198,'UBA4','Salman Nizar','India','BAT','FIN','NONE',0,30,55,72,146,20,9.5],
+    [199,'UBA4','Yajas Sharma','India','BAT','TOP','NONE',0,30,40,69,135,20,9.5],
+    [200,'UAL4','Aman Bhadoriya','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [201,'UAL4','Arjun Azad','India','AR','OPN','SPIN',1,30,45,70,138,52,8.5],
+    [202,'UAL4','Aryaman Singh','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [203,'UAL4','Maxwell Swaminathan','India','AR','BWL','SPIN',3,30,45,64,130,71,8.1],
+    [204,'UAL4','Pugazhendi Akash','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [205,'UAL4','Ritik Tada','India','AR','BWL','PACE',3,30,40,64,132,70,8.5],
+    [206,'UAL4','Sunny Sandhu','India','AR','FIN','PACE',2,30,45,67,138,69,8.6],
+    [207,'UAL4','Yash Kadam','India','AR','MID','SPIN',2,30,40,66,134,68,8.3],
+    [208,'UFA4','Anshuman Hooda','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [209,'UFA4','Arbind Rai','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [210,'UFA4','Atif Mushtaq','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [211,'UFA4','Ishant Bhardwaj','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [212,'UFA4','Basson','South Africa','BOWL','BWL','PACE',4,30,45,36,102,73,8.5],
+    [213,'UFA4','Rakshan Readdi','India','BOWL','BWL','PACE',4,30,45,35,100,72,8.5],
+    [214,'UFA4','Vidwath Kaverappa','India','BOWL','BWL','PACE',4,30,75,36,100,77,8.1],
+    [215,'UFA4','Vijay Kumar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [216,'FA5','Blair Tickner','New Zealand','BOWL','BWL','PACE',4,100,120,36,100,77,8.5],
+    [217,'FA5','Jayden Seales','West Indies','BOWL','BWL','PACE',4,150,220,36,102,80,8.3],
+    [218,'FA5','Matthew Potts','England','BOWL','BWL','PACE',4,75,130,42,110,78,8.3],
+    [219,'FA5','Reece Topley','England','BOWL','BWL','PACE',4,75,240,36,100,81,8.2],
+    [220,'FA5','Richard Gleeson','England','BOWL','BWL','PACE',4,150,170,35,100,79,8.4],
+    [221,'UBA5','Anirudh Singh','India','BAT','TOP','NONE',0,30,40,69,135,20,9.5],
+    [222,'UBA5','Anmol Sharma','India','BAT','MID','NONE',0,30,40,69,135,20,9.5],
+    [223,'UBA5','Matthew de Villiers','South Africa','BAT','OPN','NONE',0,30,45,71,138,20,9.5],
+    [224,'UBA5','Musaif Ajaz','India','BAT','MID','NONE',0,30,40,69,135,20,9.5],
+    [225,'UBA5','Rahul Raj Namala','India','BAT','TOP','NONE',0,30,40,69,135,20,9.5],
+    [226,'UAL5','Atharva Ankolekar','India','AR','BWL','SPIN',3,30,65,66,134,74,7.9],
+    [227,'UAL5','Daksh Kamra','India','AR','MID','SPIN',2,30,45,66,134,69,8.3],
+    [228,'UAL5','Dev Lakra','India','AR','FIN','PACE',2,30,40,65,135,68,8.6],
+    [229,'UAL5','Eden Apple Tom','India','AR','BWL','PACE',3,30,55,64,132,73,8.4],
+    [230,'UAL5','Jordan Thompson','England','AR','FIN','PACE',3,50,90,71,144,74,8.6],
+    [231,'UAL5','Madhav Singh Pathania','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [232,'UAL5','Sairaj Patil','India','AR','FIN','PACE',2,30,50,68,140,69,8.5],
+    [233,'UAL5','Swapnil Singh','India','AR','BWL','SPIN',3,30,90,66,134,76,7.8],
+    [234,'UFA5','Divansh Rawat','India','BOWL','BWL','PACE',4,50,55,35,100,72,8.5],
+    [235,'UFA5','Ganesh Suthar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [236,'UFA5','Jitender Rana','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [237,'UFA5','Lalit Yadav','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [238,'UFA5','Manit Jasrotia','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [239,'UFA5','Parush Mandal','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [240,'UBA6','Dheeraj Kumar','India','BAT','TOP','NONE',0,30,40,69,134,20,9.5],
+    [241,'UBA6','S Sooraj Varma','India','BAT','OPN','NONE',0,30,40,69,135,20,9.5],
+    [242,'UBA6','Shubham Khajuria','India','BAT','OPN','NONE',0,30,45,71,136,20,9.5],
+    [243,'UBA6','Sumeir Zaveri','India','BAT','MID','NONE',0,30,40,69,134,20,9.5],
+    [244,'UBA6','Yash Bhatia','India','BAT','MID','NONE',0,30,40,69,134,20,9.5],
+    [245,'UAL6','Aman Khan','India','AR','FIN','PACE',2,30,65,71,146,68,8.7],
+    [246,'UAL6','Atit Sheth','India','AR','BWL','PACE',3,30,55,66,132,73,8.4],
+    [247,'UAL6','Chiragvir Dhindsa','India','AR','MID','SPIN',2,30,40,65,132,68,8.3],
+    [248,'UAL6','Hrithik Shokeen','India','AR','BWL','SPIN',3,30,60,64,128,74,7.9],
+    [249,'UAL6','Mayank Rawat','India','AR','FIN','SPIN',2,30,50,69,140,68,8.4],
+    [250,'UAL6','Praveen Dubey','India','AR','BWL','SPIN',4,30,60,56,120,75,8.0],
+    [251,'UAL6','Tanush Kotian','India','AR','BWL','SPIN',3,30,85,68,132,75,7.8],
+    [252,'UAL6','Yuvraj Chaudhary','India','AR','FIN','SPIN',2,30,45,67,138,68,8.3],
+    [253,'UFA6','Ajay Yadav','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [254,'UFA6','Gideon Peters','South Africa','BOWL','BWL','PACE',4,30,50,36,102,73,8.5],
+    [255,'UFA6','Harsh Tanna','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [256,'UFA6','Irfan Umair','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [257,'UFA6','Sayed Irfan Aftab','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [258,'UFA6','Sunil Kumar','India','BOWL','BWL','PACE',4,30,40,35,100,71,8.6],
+    [259,'UAL7','Divyansh Joshi','India','AR','BWL','PACE',3,30,40,64,130,70,8.5],
+    [260,'UAL7','Kartik Siddhu','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [261,'UAL7','R Rajkumar','India','AR','FIN','PACE',2,30,45,67,138,69,8.5],
+    [262,'UAL7','Rajandeep Singh','India','AR','MID','PACE',2,30,40,65,134,68,8.6],
+    [263,'UAL7','Sammar Gajjar','India','AR','MID','SPIN',2,30,40,65,132,68,8.3],
+    [264,'UAL7','Shubhang Hegde','India','AR','BWL','SPIN',3,30,50,65,130,72,8.0],
+    [265,'UAL7','Vanshaj Sharma','India','AR','BWL','SPIN',3,30,45,64,128,71,8.1],
+    [266,'UAL7','Yash Dabas','India','AR','FIN','PACE',2,30,40,65,134,68,8.6],
+    [267,'UAL8','Amshi de Silva','USA','AR','BWL','PACE',3,40,55,64,132,72,8.5],
+    [268,'UAL8','Aryan Pandey','India','AR','MID','PACE',2,30,40,65,134,68,8.6],
+    [269,'UAL8','Ashwanth Valthapa','India','AR','MID','SPIN',2,30,40,65,132,68,8.3],
+    [270,'UAL8','Harsh Tyagi','India','AR','BWL','SPIN',3,30,50,65,130,72,8.0],
+    [271,'UAL8','Luckyraj Vaghela','India','AR','FIN','PACE',2,30,40,65,134,68,8.6],
+    [272,'UAL8','Mopada Ravikiran','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [273,'UAL8','Rohit Kumar','India','AR','BWL','PACE',3,30,40,64,130,70,8.5],
+    [274,'UAL8','Yash Rathod','India','AR','TOP','SPIN',1,30,55,71,136,52,8.4],
+    [275,'UAL9','Ankit Dabas','India','AR','MID','SPIN',2,30,40,65,132,68,8.3],
+    [276,'UAL9','Irfan ul-Haq','India','AR','FIN','PACE',2,30,40,65,134,68,8.6],
+    [277,'UAL9','Jitender Pal','India','AR','MID','SPIN',2,30,40,65,132,68,8.3],
+    [278,'UAL9','Jonty Sidhu','India','AR','MID','SPIN',1,30,45,69,136,52,8.4],
+    [279,'UAL9','Pavan Shankar','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [280,'UAL9','Rohan Rana','India','AR','FIN','PACE',2,30,40,65,134,68,8.6],
+    [281,'UAL9','Siddhant Bansal','India','AR','BWL','SPIN',3,30,40,63,128,70,8.2],
+    [282,'UAL9','Sumit Sharma','India','AR','BWL','PACE',3,30,40,64,130,70,8.5]
+  ];
+
+  const AUCTION_POOL = AUCTION_TUPLES.map(t => ({
+    id: 'AUC_' + t[0],
+    sr: t[0],
+    set: t[1],
+    name: t[2],
+    country: t[3],
+    os: t[3] === 'India' ? 0 : 1,
+    role: t[4],
+    slot: t[5],
+    bowlType: t[6],
+    bowlQuota: t[7],
+    baseLakhs: t[8],
+    estLakhs: t[9],
+    salaryLakhs: t[9],
+    batOvr: t[10],
+    srVal: t[11],
+    bowlOvr: t[12],
+    econ: t[13],
+    source: 'Auction 2027'
+  }));
+
+  function cloneRetainedTeam(code) {
+    const src = OFFICIAL_TEAMS[code];
+    const squad = src.players.map((p, idx) => ({
+      id: code + '_R_' + idx,
+      name: p[0],
+      salaryLakhs: p[1],
+      os: p[2],
+      country: p[2] ? 'Overseas' : 'India',
+      role: p[3],
+      slot: p[4],
+      bowlType: p[5],
+      bowlQuota: p[6],
+      batOvr: p[7],
+      srVal: p[8],
+      bowlOvr: p[9],
+      econ: p[10],
+      traded: p[11],
+      source: 'Retained 2027'
+    }));
+    const lineup = buildPositionLockedXI(squad);
+    return {
+      code: src.code,
+      name: src.name,
+      color: src.color,
+      group: src.group,
+      seed: src.seed,
+      purseLakhs: src.purseLakhs,
+      squad,
+      xiIds: lineup.xiIds,
+      impactId: lineup.impactId
+    };
+  }
+
+  /* ==================== 4. POSITION-LOCKED LINEUP & IMPACT SUB ENGINE ==================== */
+  function playerScore(p) {
+    return p.batOvr * 0.62 + p.bowlOvr * 0.48 + (p.srVal - 130) * 0.18;
+  }
+
+  function buildPositionLockedXI(squad, venue) {
+    const sorted = [...squad].sort((a, b) => {
+      let sa = playerScore(a);
+      let sb = playerScore(b);
+      if (venue) {
+        if (a.bowlType === 'SPIN') sa += (venue.spinIdx - 1) * 28;
+        if (a.bowlType === 'PACE') sa += (venue.paceIdx - 1) * 28;
+        if (b.bowlType === 'SPIN') sb += (venue.spinIdx - 1) * 28;
+        if (b.bowlType === 'PACE') sb += (venue.paceIdx - 1) * 28;
+      }
+      return sb - sa;
+    });
+
+    const picked = [];
+    let osCount = 0;
+
+    function canPick(p) {
+      if (picked.some(x => x.id === p.id)) return false;
+      if (p.os && osCount >= 4) return false;
+      return true;
+    }
+    function addPick(p) {
+      picked.push(p);
+      if (p.os) osCount++;
+    }
+
+    // Step 1: Guarantee 2 Openers (#1, #2)
+    sorted.filter(p => p.slot === 'OPN').forEach(p => {
+      if (picked.filter(x => x.slot === 'OPN').length < 2 && canPick(p)) addPick(p);
+    });
+    // Step 2: Guarantee at least 1 Wicketkeeper
+    if (!picked.some(p => p.role === 'WK')) {
+      const wk = sorted.find(p => p.role === 'WK' && canPick(p));
+      if (wk) addPick(wk);
+    }
+    // Step 3: Fill Top (#3), Middle (#4-5), Finisher (#6-7)
+    ['TOP', 'MID', 'MID', 'FIN', 'FIN'].forEach(targetSlot => {
+      if (picked.length < 7) {
+        const cand = sorted.find(p => p.slot === targetSlot && canPick(p));
+        if (cand) addPick(cand);
+      }
+    });
+    // Step 4: Guarantee 5 Frontline Bowlers / 4-over options (#8-#11)
+    sorted.filter(p => p.bowlQuota >= 3).forEach(p => {
+      if (picked.length < 11 && canPick(p)) addPick(p);
+    });
+    // Step 5: Fill any remaining slots up to 11
+    sorted.forEach(p => {
+      if (picked.length < 11 && canPick(p)) addPick(p);
+    });
+
+    // Order strictly by natural batting position: OPN -> TOP -> MID -> FIN -> BWL
+    const slotRank = { OPN: 1, TOP: 2, MID: 3, FIN: 4, BWL: 5 };
+    picked.sort((a, b) => {
+      const ra = slotRank[a.slot] || 4;
+      const rb = slotRank[b.slot] || 4;
+      if (ra !== rb) return ra - rb;
+      return b.batOvr - a.batOvr;
+    });
+
+    // Pick #12 Impact Sub (must be Indian if XI already has 4 OS)
+    const remaining = sorted.filter(p => !picked.some(x => x.id === p.id));
+    let impact = remaining.find(p => (osCount < 4 || !p.os));
+    if (!impact && remaining.length) impact = remaining[0];
+
+    return {
+      xiIds: picked.map(p => p.id),
+      impactId: impact ? impact.id : null
+    };
+  }
+
+  function slotLabel(slot) {
+    return { OPN: '#1-2 OPN', TOP: '#3 TOP', MID: '#4-5 MID', FIN: '#6-7 FIN', BWL: '#8-11 BWL' }[slot] || slot;
+  }
+
+  function isSlotMismatch(idx, slot) {
+    if (idx <= 1 && (slot === 'BWL' || slot === 'FIN')) return true;
+    if (idx >= 7 && (slot === 'OPN' || slot === 'TOP')) return true;
+    return false;
+  }
+
+  /* ==================== 5. STATE MANAGEMENT ==================== */
+  const state = {
+    t1Teams: {},
+    t1Selected: 'CSK',
+    t2Teams: {},
+    t2Selected: 'CSK',
+    t2SwapSourceId: null,
+    t3Custom: {
+      name: 'BIHAR WARRIORS',
+      replaceCode: 'LSG',
+      squad: [],
+      xiIds: [],
+      impactId: null
+    },
+    t3SwapSourceId: null,
+    t5: {
+      mode: 'ai',
+      turn: 'p1',
+      p1Code: 'CSK',
+      p2Code: 'MI',
+      p1Team: null,
+      p2Team: null,
+      swapSourceId: null,
+      pendingClashPlayer: null
+    },
+    journeyCache: {}
+  };
+
+  Object.keys(OFFICIAL_TEAMS).forEach(code => {
+    state.t1Teams[code] = cloneRetainedTeam(code);
+    state.t2Teams[code] = cloneRetainedTeam(code);
+  });
+  state.t5.p1Team = cloneRetainedTeam('CSK');
+  state.t5.p2Team = cloneRetainedTeam('MI');
+
+  function fmtCr(lakhs) {
+    return '₹' + (lakhs / 100).toFixed(2) + ' Cr';
+  }
+
+  /* ==================== 6. REALISTIC T20 MATCH & 74-MATCH IPL ENGINE ==================== */
+  function simulateSingleMatch(teamA, teamB, venue, dewMode = 'balanced', collectScorecard = false) {
+    const v = venue || VENUES.find(x => x.team === teamA.code) || VENUES[0];
+    const tossWinner = Math.random() < 0.5 ? teamA : teamB;
+    const chaseAdvantage = dewMode === 'night_dew' ? 1.05 : (dewMode === 'dry' ? 0.96 : 1.01);
+    const batFirst = (dewMode === 'night_dew') ? (tossWinner === teamA ? teamB : teamA) : (Math.random() < 0.5 ? teamA : teamB);
+    const bowlFirst = batFirst === teamA ? teamB : teamA;
+
+    function playInnings(batTeam, bowlTeam, isSecondInnings, target) {
+      const batXI = batTeam.xiIds.map(id => batTeam.squad.find(p => p.id === id)).filter(Boolean);
+      const bowlXI = bowlTeam.xiIds.map(id => bowlTeam.squad.find(p => p.id === id)).filter(Boolean);
+      const batSub = batTeam.squad.find(p => p.id === batTeam.impactId);
+      const bowlSub = bowlTeam.squad.find(p => p.id === bowlTeam.impactId);
+
+      // Build batting order (replace weakest tailender with batting impact sub if applicable)
+      let batters = [...batXI];
+      let usedBatSub = null;
+      if (batSub && batSub.batOvr >= 74 && batters.length === 11) {
+        batters[10] = batSub;
+        usedBatSub = batSub.id;
+      }
+
+      // Build 5-bowler attack with strict 4-over max quota
+      let bowlersPool = [...bowlXI];
+      let usedBowlSub = null;
+      if (bowlSub && bowlSub.bowlQuota >= 3 && bowlersPool.length === 11) {
+        // Replace pure batter with lowest bowlOvr
+        let minIdx = 0;
+        for (let i = 1; i < 7; i++) {
+          if (bowlersPool[i].bowlOvr < bowlersPool[minIdx].bowlOvr) minIdx = i;
+        }
+        bowlersPool[minIdx] = bowlSub;
+        usedBowlSub = bowlSub.id;
+      }
+
+      const sortedBowlers = [...bowlersPool].sort((a, b) => {
+        const qa = a.bowlQuota * 15 + a.bowlOvr + (a.bowlType === 'SPIN' ? (v.spinIdx - 1) * 20 : (v.paceIdx - 1) * 20);
+        const qb = b.bowlQuota * 15 + b.bowlOvr + (b.bowlType === 'SPIN' ? (v.spinIdx - 1) * 20 : (v.paceIdx - 1) * 20);
+        return qb - qa;
+      });
+
+      const bowlAlloc = [];
+      let oversLeft = 20;
+      for (const b of sortedBowlers) {
+        if (oversLeft <= 0) break;
+        const maxO = Math.min(b.bowlQuota || 1, oversLeft);
+        if (maxO > 0) {
+          bowlAlloc.push({ player: b, overs: maxO, runs: 0, wkts: 0 });
+          oversLeft -= maxO;
+        }
+      }
+      if (oversLeft > 0 && bowlAlloc.length > 0) {
+        bowlAlloc[0].overs += oversLeft;
+      }
+
+      const atkStrength = bowlAlloc.reduce((acc, x) => acc + x.player.bowlOvr * x.overs, 0) / 20;
+      const dewMult = isSecondInnings ? chaseAdvantage : 1.0;
+
+      let totalRuns = 0;
+      let totalWkts = 0;
+      let ballsUsed = 0;
+      const maxBalls = 120;
+      const batCard = [];
+
+      for (let i = 0; i < batters.length; i++) {
+        const b = batters[i];
+        if (totalWkts >= 10 || ballsUsed >= maxBalls || (target && totalRuns > target)) {
+          if (collectScorecard) batCard.push({ name: b.name, runs: 0, balls: 0, out: false, dnb: true, sub: b.id === usedBatSub });
+          continue;
+        }
+
+        const posPenalty = isSlotMismatch(i, b.slot) ? 0.86 : 1.0;
+        const effBat = b.batOvr * posPenalty * v.batIdx * dewMult;
+        const expectedRuns = Math.max(4, ((effBat - atkStrength * 0.42) * 0.62) * (1 - i * 0.045));
+
+        // Realistic T20 variance (prevents 1000-run seasons, matches 620-880 Orange Cap realism)
+        const roll = Math.random();
+        let runs = 0;
+        let out = true;
+
+        if (roll < 0.22) {
+          runs = Math.floor(Math.random() * 9); // Early single-digit dismissal
+        } else if (roll < 0.78) {
+          runs = Math.round(expectedRuns * (0.55 + Math.random() * 0.75));
+        } else {
+          runs = Math.round(expectedRuns * (1.25 + Math.random() * 0.65)); // 50+ match-winning knock
+          if (Math.random() < 0.35) out = false;
+        }
+        runs = Math.min(runs, 108);
+
+        const srFactor = (b.srVal / 100) * (0.85 + Math.random() * 0.32) * (isSecondInnings && dewMode === 'night_dew' ? 1.05 : 1.0);
+        let balls = Math.max(1, Math.round(runs / Math.max(0.85, srFactor)));
+        if (runs === 0) balls = Math.random() < 0.4 ? 1 : 2;
+
+        if (ballsUsed + balls > maxBalls) {
+          balls = maxBalls - ballsUsed;
+          runs = Math.round(balls * srFactor);
+          out = false;
+        }
+        if (target && totalRuns + runs > target) {
+          runs = target - totalRuns + 1;
+          balls = Math.max(1, Math.round(runs / Math.max(1.0, srFactor)));
+          out = false;
+        }
+
+        totalRuns += runs;
+        ballsUsed += balls;
+        if (out) totalWkts++;
+
+        if (collectScorecard) {
+          batCard.push({ name: b.name, runs, balls, out, dnb: false, sub: b.id === usedBatSub });
+        }
+      }
+
+      // Distribute wickets & runs proportionally across bowlers (strictly honoring 4-over quotas)
+      let remWkts = totalWkts;
+      let remRuns = totalRuns;
+      const totalWeight = bowlAlloc.reduce((s, x) => s + x.overs * (x.player.bowlOvr / 70), 0) || 1;
+
+      bowlAlloc.forEach((slot, idx) => {
+        if (idx === bowlAlloc.length - 1) {
+          slot.runs = Math.max(0, remRuns);
+          slot.wkts = Math.max(0, remWkts);
+        } else {
+          const share = (slot.overs * (slot.player.bowlOvr / 70)) / totalWeight;
+          slot.runs = Math.max(slot.overs * 4, Math.min(remRuns, Math.round(totalRuns * (slot.overs / 20) * (0.85 + Math.random() * 0.3))));
+          remRuns -= slot.runs;
+          const w = Math.min(remWkts, Math.round(totalWkts * share + (Math.random() - 0.45)));
+          slot.wkts = Math.max(0, w);
+          remWkts -= slot.wkts;
+        }
+      });
+
+      const oversFloat = totalWkts === 10 ? 20.0 : (Math.floor(ballsUsed / 6) + (ballsUsed % 6) / 6);
+      const oversDisplay = totalWkts === 10 ? '20.0' : `${Math.floor(ballsUsed / 6)}.${ballsUsed % 6}`;
+
+      return {
+        team: batTeam,
+        runs: totalRuns,
+        wkts: totalWkts,
+        oversFloat: Math.max(1, oversFloat),
+        oversDisplay,
+        batCard,
+        bowlCard: bowlAlloc.map(x => ({
+          id: x.player.id,
+          name: x.player.name,
+          overs: x.overs,
+          runs: x.runs,
+          wkts: x.wkts,
+          sub: x.player.id === usedBowlSub
+        }))
+      };
+    }
+
+    const inn1 = playInnings(batFirst, bowlFirst, false, null);
+    const inn2 = playInnings(bowlFirst, batFirst, true, inn1.runs);
+
+    let winner, loser, margin;
+    if (inn2.runs > inn1.runs) {
+      winner = bowlFirst;
+      loser = batFirst;
+      margin = `${bowlFirst.code} won by ${10 - inn2.wkts} wkts`;
+    } else if (inn1.runs > inn2.runs) {
+      winner = batFirst;
+      loser = bowlFirst;
+      margin = `${batFirst.code} won by ${inn1.runs - inn2.runs} runs`;
+    } else {
+      winner = Math.random() < 0.5 ? batFirst : bowlFirst;
+      loser = winner === batFirst ? bowlFirst : batFirst;
+      margin = `${winner.code} won via Super Over`;
+    }
+
+    return {
+      venue: v.name,
+      toss: `${tossWinner.code} elected to ${batFirst === tossWinner ? 'bat' : 'field'}`,
+      winner,
+      loser,
+      margin,
+      inn1,
+      inn2
+    };
+  }
+
+  /* ==================== 7. OFFICIAL 10-TEAM IPL VIRTUAL TWO-GROUP 70-MATCH SCHEDULE ==================== */
+  // Group A: MI(1), KKR(2), RR(3), DC(4), LSG(5)
+  // Group B: CSK(1), SRH(2), RCB(3), PBKS(4), GT(5)
+  // Format: 4 intra-group single games (2H, 2A) + 10 cross-group double round-robin games (5H, 5A) = 14 matches/team (70 total)
+  function buildOfficial70MatchSchedule(teamsMap) {
+    const grpA = ['MI', 'KKR', 'RR', 'DC', 'LSG'];
+    const grpB = ['CSK', 'SRH', 'RCB', 'PBKS', 'GT'];
+    const fixtures = [];
+
+    // 1. Cross-group double round-robin (5 * 5 * 2 = 50 matches: 5H, 5A per team)
+    grpA.forEach(a => {
+      grpB.forEach(b => {
+        fixtures.push({ home: a, away: b });
+        fixtures.push({ home: b, away: a });
+      });
+    });
+
+    // 2. Intra-group single round-robin (5C2 = 10 matches per group = 20 matches: 2H, 2A per team)
+    function addIntraGroup(grp) {
+      for (let i = 0; i < 5; i++) {
+        // Each team plays (i+1)%5 at Home and (i+2)%5 at Home -> 2 Home, 2 Away
+        fixtures.push({ home: grp[i], away: grp[(i + 1) % 5] });
+        fixtures.push({ home: grp[i], away: grp[(i + 2) % 5] });
+      }
+    }
+    addIntraGroup(grpA);
+    addIntraGroup(grpB);
+
+    // Interleave fixtures round-by-round for realistic progression
+    const interleaved = [];
+    const pool = [...fixtures];
+    while (pool.length > 0) {
+      const usedThisRound = new Set();
+      for (let i = 0; i < pool.length; i++) {
+        const f = pool[i];
+        if (!usedThisRound.has(f.home) && !usedThisRound.has(f.away)) {
+          usedThisRound.add(f.home);
+          usedThisRound.add(f.away);
+          interleaved.push(f);
+          pool.splice(i, 1);
+          i--;
+        }
+      }
+      if (usedThisRound.size === 0 && pool.length > 0) {
+        interleaved.push(pool.shift());
+      }
+    }
+    return interleaved.map(f => ({ home: teamsMap[f.home], away: teamsMap[f.away] }));
+  }
+
+  function simulateSingleSeason(teamsMap, focusCode = null) {
+    const codes = Object.keys(teamsMap);
+    const table = {};
+    codes.forEach(c => {
+      table[c] = {
+        code: c,
+        name: teamsMap[c].name,
+        color: teamsMap[c].color,
+        p: 0, w: 0, l: 0, pts: 0,
+        runsFor: 0, oversFor: 0,
+        runsAgainst: 0, oversAgainst: 0,
+        nrr: 0,
+        form: []
+      };
+    });
+
+    const batTotals = {};
+    const bowlTotals = {};
+    function recordStats(match) {
+      [match.inn1, match.inn2].forEach(inn => {
+        inn.batCard.forEach(b => {
+          if (b.dnb) return;
+          if (!batTotals[b.name]) batTotals[b.name] = { name: b.name, team: inn.team.code, runs: 0, balls: 0, inns: 0 };
+          batTotals[b.name].runs += b.runs;
+          batTotals[b.name].balls += b.balls;
+          batTotals[b.name].inns += 1;
+        });
+        inn.bowlCard.forEach(bw => {
+          const bowlTeamCode = inn.team.code === match.inn1.team.code ? match.inn2.team.code : match.inn1.team.code;
+          if (!bowlTotals[bw.name]) bowlTotals[bw.name] = { name: bw.name, team: bowlTeamCode, wkts: 0, runs: 0, overs: 0 };
+          bowlTotals[bw.name].wkts += bw.wkts;
+          bowlTotals[bw.name].runs += bw.runs;
+          bowlTotals[bw.name].overs += bw.overs;
+        });
+      });
+    }
+
+    const schedule = buildOfficial70MatchSchedule(teamsMap);
+    const focusMatches = [];
+
+    schedule.forEach((fix, idx) => {
+      const venue = VENUES.find(v => v.team === fix.home.code) || VENUES[0];
+      const needCard = true;
+      const res = simulateSingleMatch(fix.home, fix.away, venue, 'night_dew', needCard);
+      recordStats(res);
+
+      const hRow = table[fix.home.code];
+      const aRow = table[fix.away.code];
+      hRow.p++; aRow.p++;
+
+      if (res.winner.code === fix.home.code) {
+        hRow.w++; hRow.pts += 2; hRow.form.push('W');
+        aRow.l++; aRow.form.push('L');
+      } else {
+        aRow.w++; aRow.pts += 2; aRow.form.push('W');
+        hRow.l++; hRow.form.push('L');
+      }
+
+      const inn1Team = res.inn1.team.code;
+      const inn2Team = res.inn2.team.code;
+      table[inn1Team].runsFor += res.inn1.runs;
+      table[inn1Team].oversFor += res.inn1.oversFloat;
+      table[inn1Team].runsAgainst += res.inn2.runs;
+      table[inn1Team].oversAgainst += res.inn2.oversFloat;
+
+      table[inn2Team].runsFor += res.inn2.runs;
+      table[inn2Team].oversFor += res.inn2.oversFloat;
+      table[inn2Team].runsAgainst += res.inn1.runs;
+      table[inn2Team].oversAgainst += res.inn1.oversFloat;
+
+      if (focusCode && (fix.home.code === focusCode || fix.away.code === focusCode)) {
+        focusMatches.push({
+          matchNo: focusMatches.length + 1,
+          stage: `League Match #${idx + 1}`,
+          home: fix.home.code,
+          away: fix.away.code,
+          result: res
+        });
+      }
+    });
+
+    const standings = Object.values(table).map(r => {
+      r.nrr = (r.runsFor / Math.max(1, r.oversFor)) - (r.runsAgainst / Math.max(1, r.oversAgainst));
+      return r;
+    }).sort((a, b) => (b.pts - a.pts) || (b.nrr - a.nrr));
+
+    // Official 4-Match IPL Playoff Bracket
+    const t1 = teamsMap[standings[0].code];
+    const t2 = teamsMap[standings[1].code];
+    const t3 = teamsMap[standings[2].code];
+    const t4 = teamsMap[standings[3].code];
+
+    const q1 = simulateSingleMatch(t1, t2, VENUES[1], 'night_dew', true);
+    const elim = simulateSingleMatch(t3, t4, VENUES[5], 'night_dew', true);
+    const q2 = simulateSingleMatch(q1.loser, elim.winner, VENUES[5], 'night_dew', true);
+    const finalMatch = simulateSingleMatch(q1.winner, q2.winner, VENUES[1], 'night_dew', true);
+    [q1, elim, q2, finalMatch].forEach(recordStats);
+
+    if (focusCode) {
+      [
+        { label: 'Qualifier 1', m: q1 },
+        { label: 'Eliminator', m: elim },
+        { label: 'Qualifier 2', m: q2 },
+        { label: 'TATA IPL 2027 FINAL', m: finalMatch }
+      ].forEach(po => {
+        if (po.m.inn1.team.code === focusCode || po.m.inn2.team.code === focusCode) {
+          focusMatches.push({
+            matchNo: focusMatches.length + 1,
+            stage: po.label,
+            home: po.m.inn1.team.code,
+            away: po.m.inn2.team.code,
+            result: po.m
+          });
+        }
+      });
+    }
+
+    const orangeCap = Object.values(batTotals).sort((a, b) => b.runs - a.runs).slice(0, 8);
+    const purpleCap = Object.values(bowlTotals).sort((a, b) => (b.wkts - a.wkts) || ((a.runs / Math.max(1, a.overs)) - (b.runs / Math.max(1, b.overs)))).slice(0, 8);
+
+    return {
+      standings,
+      playoffs: { q1, elim, q2, final: finalMatch },
+      champion: finalMatch.winner,
+      runnerUp: finalMatch.loser,
+      orangeCap,
+      purpleCap,
+      focusMatches
+    };
+  }
+
+  function runTournamentSimulations(teamsMap, count, focusCode = null) {
+    if (count === 1) {
+      return { mode: 'single', single: simulateSingleSeason(teamsMap, focusCode) };
+    }
+    const agg = {};
+    Object.keys(teamsMap).forEach(c => {
+      agg[c] = { code: c, name: teamsMap[c].name, color: teamsMap[c].color, wins: 0, pts: 0, nrr: 0, top4: 0, finals: 0, titles: 0 };
+    });
+    const orangeAgg = {};
+    const purpleAgg = {};
+    let sampleSingle = null;
+
+    for (let s = 0; s < count; s++) {
+      const res = simulateSingleSeason(teamsMap, s === 0 ? focusCode : null);
+      if (s === 0) sampleSingle = res;
+      res.standings.forEach((row, idx) => {
+        const a = agg[row.code];
+        a.wins += row.w;
+        a.pts += row.pts;
+        a.nrr += row.nrr;
+        if (idx < 4) a.top4++;
+      });
+      agg[res.champion.code].titles++;
+      agg[res.champion.code].finals++;
+      agg[res.runnerUp.code].finals++;
+
+      if (res.orangeCap[0]) {
+        const oc = res.orangeCap[0];
+        if (!orangeAgg[oc.name]) orangeAgg[oc.name] = { name: oc.name, team: oc.team, caps: 0, runsSum: 0 };
+        orangeAgg[oc.name].caps++;
+        orangeAgg[oc.name].runsSum += oc.runs;
+      }
+      if (res.purpleCap[0]) {
+        const pc = res.purpleCap[0];
+        if (!purpleAgg[pc.name]) purpleAgg[pc.name] = { name: pc.name, team: pc.team, caps: 0, wktsSum: 0 };
+        purpleAgg[pc.name].caps++;
+        purpleAgg[pc.name].wktsSum += pc.wkts;
+      }
+    }
+
+    const summary = Object.values(agg).map(a => ({
+      ...a,
+      avgWins: (a.wins / count).toFixed(1),
+      avgPts: (a.pts / count).toFixed(1),
+      avgNrr: (a.nrr / count).toFixed(3),
+      top4Pct: ((a.top4 / count) * 100).toFixed(1),
+      finalPct: ((a.finals / count) * 100).toFixed(1),
+      titlePct: ((a.titles / count) * 100).toFixed(1)
+    })).sort((a, b) => (b.titles - a.titles) || (b.top4 - a.top4));
+
+    return {
+      mode: 'multi',
+      count,
+      summary,
+      sampleSingle,
+      orangeLeaders: Object.values(orangeAgg).sort((a, b) => b.caps - a.caps).slice(0, 6).map(x => ({
+        name: x.name, team: x.team, capPct: ((x.caps / count) * 100).toFixed(1), avgRuns: Math.round(x.runsSum / x.caps)
+      })),
+      purpleLeaders: Object.values(purpleAgg).sort((a, b) => b.caps - a.caps).slice(0, 6).map(x => ({
+        name: x.name, team: x.team, capPct: ((x.caps / count) * 100).toFixed(1), avgWkts: (x.wktsSum / x.caps).toFixed(1)
+      }))
+    };
+  }
+
+  /* ==================== 8. SHARED RENDERERS (STANDINGS, CAPS, SCORECARDS, FAST-FORWARD) ==================== */
+  function renderScorecardHTML(match) {
+    function innTable(inn, label) {
+      return `
+        <div style="margin-top:10px;">
+          <div style="background:var(--ipl-blue); color:#fff; padding:7px 12px; border-radius:6px 6px 0 0; font-weight:800; display:flex; justify-content:space-between;">
+            <span>${label}: ${inn.team.name} (${inn.team.code})</span>
+            <span>${inn.runs}/${inn.wkts} (${inn.oversDisplay} Ov)</span>
+          </div>
+          <div class="grid-2" style="gap:10px; border:1px solid var(--border-light); border-top:none; padding:10px; border-radius:0 0 6px 6px; background:#fff;">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Batter</th><th>R</th><th>B</th><th>SR</th></tr></thead>
+                <tbody>
+                  ${inn.batCard.map(b => `
+                    <tr>
+                      <td><strong>${b.name}</strong>${b.sub ? ' <span class="badge" style="background:#FEF3C7;color:#92400E;">⚡ SUB</span>' : ''} ${b.dnb ? '<span style="color:#94A3B8;font-size:11px;">(DNB)</span>' : (b.out ? '' : '<span style="color:var(--success);font-weight:800;">*</span>')}</td>
+                      <td><strong>${b.dnb ? '-' : b.runs}</strong></td>
+                      <td>${b.dnb ? '-' : b.balls}</td>
+                      <td>${b.dnb ? '-' : ((b.runs / Math.max(1, b.balls)) * 100).toFixed(1)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
+                <tbody>
+                  ${inn.bowlCard.map(bw => `
+                    <tr>
+                      <td><strong>${bw.name}</strong>${bw.sub ? ' <span class="badge" style="background:#FEF3C7;color:#92400E;">⚡ SUB</span>' : ''}</td>
+                      <td>${bw.overs}.0</td>
+                      <td>${bw.runs}</td>
+                      <td><strong style="color:var(--purple-cap);">${bw.wkts}</strong></td>
+                      <td>${(bw.runs / Math.max(1, bw.overs)).toFixed(2)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div style="background:#F8FAFC; border:1px solid var(--border-light); border-radius:8px; padding:14px; margin-top:12px;">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <strong style="color:var(--ipl-blue-dark); font-size:15px;">${match.margin}</strong>
+          <span style="font-size:12px; color:var(--text-muted);">${match.venue} • ${match.toss}</span>
+        </div>
+        ${innTable(match.inn1, '1st Innings')}
+        ${innTable(match.inn2, '2nd Innings')}
+      </div>
+    `;
+  }
+
+  function renderTournamentOutput(containerId, simOutput, journeyKey = null) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+
+    if (simOutput.mode === 'single') {
+      const s = simOutput.single;
+      let journeyHTML = '';
+      if (journeyKey && s.focusMatches && s.focusMatches.length > 0) {
+        state.journeyCache[journeyKey] = { matches: s.focusMatches, visible: s.focusMatches.length, selectedIdx: 0 };
+        journeyHTML = `
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Fast-Forward 14-Match League &amp; Playoff Journey + Full Scorecards</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-outline" data-ff-action="replay" data-jkey="${journeyKey}">▶ Replay Fast-Forward</button>
+                <button class="btn btn-sm btn-outline" data-ff-action="next" data-jkey="${journeyKey}">⏭ Next Match</button>
+                <button class="btn btn-sm btn-orange" data-ff-action="all" data-jkey="${journeyKey}">⚡ Show All</button>
+              </div>
+            </div>
+            <div id="journeyWrap_${journeyKey}"></div>
+          </div>
+        `;
+      }
+
+      el.innerHTML = `
+        <div class="card" style="border-top:4px solid var(--ipl-orange);">
+          <div class="card-header">
+            <div class="card-title">🏆 TATA IPL 2027 Champion: ${s.champion.name} (${s.champion.code})</div>
+            <span class="badge" style="background:var(--ipl-orange);color:#fff;font-size:12px;">${s.playoffs.final.margin}</span>
+          </div>
+
+          <div class="playoff-grid" style="margin-bottom:18px;">
+            <div class="po-match"><div style="font-size:11px;font-weight:800;color:var(--ipl-blue);">QUALIFIER 1 (1st vs 2nd)</div><div style="font-weight:800;margin:4px 0;">${s.playoffs.q1.inn1.team.code} vs ${s.playoffs.q1.inn2.team.code}</div><div style="font-size:12px;color:var(--success);font-weight:700;">${s.playoffs.q1.margin}</div></div>
+            <div class="po-match"><div style="font-size:11px;font-weight:800;color:var(--ipl-blue);">ELIMINATOR (3rd vs 4th)</div><div style="font-weight:800;margin:4px 0;">${s.playoffs.elim.inn1.team.code} vs ${s.playoffs.elim.inn2.team.code}</div><div style="font-size:12px;color:var(--success);font-weight:700;">${s.playoffs.elim.margin}</div></div>
+            <div class="po-match"><div style="font-size:11px;font-weight:800;color:var(--ipl-blue);">QUALIFIER 2</div><div style="font-weight:800;margin:4px 0;">${s.playoffs.q2.inn1.team.code} vs ${s.playoffs.q2.inn2.team.code}</div><div style="font-size:12px;color:var(--success);font-weight:700;">${s.playoffs.q2.margin}</div></div>
+            <div class="po-match final"><div style="font-size:11px;font-weight:800;color:var(--ipl-orange);">TATA IPL 2027 FINAL</div><div style="font-weight:800;margin:4px 0;">${s.playoffs.final.inn1.team.code} vs ${s.playoffs.final.inn2.team.code}</div><div style="font-size:12px;color:var(--ipl-orange);font-weight:800;">${s.playoffs.final.margin}</div></div>
+          </div>
+
+          <h4 style="margin-bottom:8px; color:var(--ipl-blue-dark);">Official TATA IPL 2027 Points Table (14 Matches Per Franchise)</h4>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead>
+                <tr><th>Pos</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>NRR</th><th>Pts</th><th>Recent Form (Last 5)</th></tr>
+              </thead>
+              <tbody>
+                ${s.standings.map((r, idx) => `
+                  <tr class="${idx < 4 ? 'qual-row' : ''}">
+                    <td><strong>${idx + 1}</strong> ${idx < 4 ? '<span class="b-q">Q</span>' : ''}</td>
+                    <td><span class="team-dot" style="background:${r.color};"></span> <strong>${r.name}</strong> (${r.code})</td>
+                    <td><strong>${r.p}</strong></td>
+                    <td>${r.w}</td>
+                    <td>${r.l}</td>
+                    <td>${r.nrr >= 0 ? '+' : ''}${r.nrr.toFixed(3)}</td>
+                    <td><strong style="font-size:14px;color:var(--ipl-blue);">${r.pts}</strong></td>
+                    <td>${r.form.slice(-5).map(f => `<span class="form-dot ${f === 'W' ? 'form-w' : 'form-l'}">${f}</span>`).join('')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-2">
+            <div class="cap-card">
+              <div class="cap-header-orange">🧢 ORANGE CAP LEADERBOARD (Most Runs)</div>
+              <table>
+                <thead><tr><th>#</th><th>Batter</th><th>Team</th><th>Inns</th><th>Runs</th><th>SR</th></tr></thead>
+                <tbody>
+                  ${s.orangeCap.map((b, i) => `
+                    <tr>
+                      <td><strong>${i + 1}</strong></td>
+                      <td><strong>${b.name}</strong></td>
+                      <td>${b.team}</td>
+                      <td>${b.inns}</td>
+                      <td><strong style="color:var(--orange-cap);font-size:14px;">${b.runs}</strong></td>
+                      <td>${((b.runs / Math.max(1, b.balls)) * 100).toFixed(1)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="cap-card">
+              <div class="cap-header-purple">🧢 PURPLE CAP LEADERBOARD (Most Wickets)</div>
+              <table>
+                <thead><tr><th>#</th><th>Bowler</th><th>Team</th><th>Overs</th><th>Wkts</th><th>Econ</th></tr></thead>
+                <tbody>
+                  ${s.purpleCap.map((bw, i) => `
+                    <tr>
+                      <td><strong>${i + 1}</strong></td>
+                      <td><strong>${bw.name}</strong></td>
+                      <td>${bw.team}</td>
+                      <td>${bw.overs}.0</td>
+                      <td><strong style="color:var(--purple-cap);font-size:14px;">${bw.wkts}</strong></td>
+                      <td>${(bw.runs / Math.max(1, bw.overs)).toFixed(2)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        ${journeyHTML}
+      `;
+      if (journeyKey && state.journeyCache[journeyKey]) renderJourneyBox(journeyKey);
+    } else {
+      el.innerHTML = `
+        <div class="card" style="border-top:4px solid var(--ipl-blue);">
+          <div class="card-header">
+            <div class="card-title">Monte Carlo Simulation Results (${simOutput.count.toLocaleString()} Seasons • 74 Matches/Season)</div>
+          </div>
+          <div class="table-wrap" style="margin-bottom:18px;">
+            <table>
+              <thead>
+                <tr><th>Rank</th><th>Franchise</th><th>Avg Wins</th><th>Avg Pts</th><th>Avg NRR</th><th>Top-4 Playoff %</th><th>Finalist %</th><th>Title Win %</th></tr>
+              </thead>
+              <tbody>
+                ${simOutput.summary.map((r, i) => `
+                  <tr class="${i < 4 ? 'qual-row' : ''}">
+                    <td><strong>${i + 1}</strong></td>
+                    <td><span class="team-dot" style="background:${r.color};"></span> <strong>${r.name}</strong> (${r.code})</td>
+                    <td>${r.avgWins}</td>
+                    <td><strong>${r.avgPts}</strong></td>
+                    <td>${Number(r.avgNrr) >= 0 ? '+' : ''}${r.avgNrr}</td>
+                    <td><strong>${r.top4Pct}%</strong></td>
+                    <td>${r.finalPct}%</td>
+                    <td><strong style="color:var(--ipl-orange);font-size:14px;">${r.titlePct}%</strong></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <div class="cap-card">
+              <div class="cap-header-orange">🧢 ORANGE CAP WIN PROBABILITY</div>
+              <table>
+                <thead><tr><th>Batter</th><th>Team</th><th>Cap Win %</th><th>Avg Runs</th></tr></thead>
+                <tbody>${simOutput.orangeLeaders.map(x => `<tr><td><strong>${x.name}</strong></td><td>${x.team}</td><td><strong>${x.capPct}%</strong></td><td>${x.avgRuns}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <div class="cap-card">
+              <div class="cap-header-purple">🧢 PURPLE CAP WIN PROBABILITY</div>
+              <table>
+                <thead><tr><th>Bowler</th><th>Team</th><th>Cap Win %</th><th>Avg Wickets</th></tr></thead>
+                <tbody>${simOutput.purpleLeaders.map(x => `<tr><td><strong>${x.name}</strong></td><td>${x.team}</td><td><strong>${x.capPct}%</strong></td><td>${x.avgWkts}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function renderJourneyBox(jKey) {
+    const wrap = document.getElementById('journeyWrap_' + jKey);
+    const cache = state.journeyCache[jKey];
+    if (!wrap || !cache) return;
+    const shown = cache.matches.slice(0, cache.visible);
+    const activeMatch = shown[cache.selectedIdx] || shown[0];
+    wrap.innerHTML = `
+      <div class="journey-grid">
+        ${shown.map((m, idx) => `
+          <div class="match-tile ${idx === cache.selectedIdx ? 'selected' : ''}" data-select-journey="${jKey}" data-midx="${idx}">
+            <div style="font-size:10px;font-weight:800;color:var(--text-muted);">${m.stage}</div>
+            <div style="font-weight:800;font-size:13px;margin:3px 0;">${m.home} vs ${m.away}</div>
+            <div style="font-size:11px;color:var(--ipl-blue);font-weight:700;">${m.result.margin}</div>
+          </div>
+        `).join('')}
+      </div>
+      ${activeMatch ? renderScorecardHTML(activeMatch.result) : ''}
+    `;
+  }
+
+  /* ==================== 9. UNIVERSAL LINEUP & DRAG/SWAP RENDERER ==================== */
+  function renderLineupEditor(teamObj, xiContainerId, impactContainerId, benchContainerId, ctxKey, swapSourceId) {
+    const xiEl = document.getElementById(xiContainerId);
+    const impEl = document.getElementById(impactContainerId);
+    const benchEl = document.getElementById(benchContainerId);
+    if (!xiEl || !impEl || !benchEl) return;
+
+    const xiPlayers = teamObj.xiIds.map(id => teamObj.squad.find(p => p.id === id)).filter(Boolean);
+    const osInXI = xiPlayers.filter(p => p.os).length;
+    const impactPlayer = teamObj.squad.find(p => p.id === teamObj.impactId);
+    const benchPlayers = teamObj.squad.filter(p => !teamObj.xiIds.includes(p.id) && p.id !== teamObj.impactId);
+
+    xiEl.innerHTML = xiPlayers.map((p, idx) => {
+      const isSrc = swapSourceId === p.id;
+      const isTarget = swapSourceId && swapSourceId !== p.id;
+      const mismatch = isSlotMismatch(idx, p.slot);
+      return `
+        <div class="xi-row ${isSrc ? 'swap-source' : (isTarget ? 'swap-highlight' : '')}" draggable="true" data-drag-ctx="${ctxKey}" data-drag-id="${p.id}">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="color:#94A3B8; font-weight:800;">⋮⋮</span>
+            <select data-jump-ctx="${ctxKey}" data-pid="${p.id}" style="padding:3px 5px; font-weight:800; font-size:12px;">
+              ${Array.from({ length: xiPlayers.length }, (_, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>#${i + 1}</option>`).join('')}
+            </select>
+            <strong>${p.name}</strong>
+            <span class="badge ${p.os ? 'b-os' : 'b-ind'}">${p.os ? 'OS' : 'IND'}</span>
+            <span class="badge b-role">${p.role}</span>
+            <span class="badge b-pos">${slotLabel(p.slot)}</span>
+            ${mismatch ? '<span class="badge b-warn">⚠ Out of Pos</span>' : ''}
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm ${isSrc ? 'btn-orange' : 'btn-outline'}" data-swap-ctx="${ctxKey}" data-pid="${p.id}">${isSrc ? 'Cancel' : (isTarget ? '⇄ Here' : '⇄ Swap')}</button>
+            <button class="btn btn-sm btn-outline" data-bench-ctx="${ctxKey}" data-pid="${p.id}">Bench</button>
+          </div>
+        </div>
+      `;
+    }).join('') || '<div style="font-size:12px;color:var(--text-muted);padding:10px;">No players in Playing XI. Click + XI on bench players or ⚡ Auto-Pick.</div>';
+
+    impEl.innerHTML = `
+      <div class="impact-box" data-impact-drop="${ctxKey}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <div>
+            <span class="badge" style="background:var(--ipl-orange);color:#fff;">#12 IMPACT PLAYER (TACTICAL SUB)</span>
+            ${osInXI >= 4 ? '<span style="font-size:11px;color:#92400E;margin-left:6px;">(4 OS in XI → Impact Sub must be Indian)</span>' : ''}
+            <div style="margin-top:5px; font-weight:800; font-size:14px;">
+              ${impactPlayer ? `${impactPlayer.name} <span class="badge ${impactPlayer.os ? 'b-os' : 'b-ind'}">${impactPlayer.os ? 'OS' : 'IND'}</span> <span class="badge b-role">${impactPlayer.role}</span>` : 'Drop or click "+ Impact" on any bench player'}
+            </div>
+          </div>
+          ${impactPlayer ? `<button class="btn btn-sm btn-outline" data-clear-impact="${ctxKey}">Remove Sub</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    benchEl.innerHTML = benchPlayers.map(p => {
+      const isSrc = swapSourceId === p.id;
+      const isTarget = swapSourceId && swapSourceId !== p.id;
+      return `
+        <div class="xi-row ${isSrc ? 'swap-source' : (isTarget ? 'swap-highlight' : '')}" draggable="true" data-drag-ctx="${ctxKey}" data-drag-id="${p.id}">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="color:#94A3B8; font-weight:800;">⋮⋮</span>
+            <strong>${p.name}</strong>
+            <span class="badge ${p.os ? 'b-os' : 'b-ind'}">${p.os ? 'OS' : 'IND'}</span>
+            <span class="badge b-role">${p.role}</span>
+            <span class="badge b-pos">${slotLabel(p.slot)}</span>
+            <span style="font-size:11px;color:var(--text-muted);">${fmtCr(p.salaryLakhs)}</span>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm ${isSrc ? 'btn-orange' : 'btn-outline'}" data-swap-ctx="${ctxKey}" data-pid="${p.id}">${isSrc ? 'Cancel' : (isTarget ? '⇄ Here' : '⇄ Swap')}</button>
+            <button class="btn btn-sm btn-green" data-addxi-ctx="${ctxKey}" data-pid="${p.id}">+ XI</button>
+            <button class="btn btn-sm btn-outline" data-setimp-ctx="${ctxKey}" data-pid="${p.id}">+ Impact</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function getContextTeam(ctx) {
+    if (ctx === 't2') return state.t2Teams[state.t2Selected];
+    if (ctx === 't3') return state.t3Custom;
+    if (ctx === 't5') return state.t5.turn === 'p1' ? state.t5.p1Team : state.t5.p2Team;
+    return null;
+  }
+
+  function getSwapSource(ctx) {
+    if (ctx === 't2') return state.t2SwapSourceId;
+    if (ctx === 't3') return state.t3SwapSourceId;
+    if (ctx === 't5') return state.t5.swapSourceId;
+    return null;
+  }
+
+  function setSwapSource(ctx, val) {
+    if (ctx === 't2') state.t2SwapSourceId = val;
+    if (ctx === 't3') state.t3SwapSourceId = val;
+    if (ctx === 't5') state.t5.swapSourceId = val;
+  }
+
+  function performSwapOrMove(ctx, idA, idB) {
+    const team = getContextTeam(ctx);
+    if (!team || idA === idB) return;
+    const idxA = team.xiIds.indexOf(idA);
+    const idxB = team.xiIds.indexOf(idB);
+
+    if (idxA !== -1 && idxB !== -1) {
+      // Both in Playing XI -> reorder positions
+      [team.xiIds[idxA], team.xiIds[idxB]] = [team.xiIds[idxB], team.xiIds[idxA]];
+    } else if (idxA !== -1 && idxB === -1) {
+      // idA in XI, idB on Bench -> check 4 OS rule
+      const nextXI = [...team.xiIds];
+      nextXI[idxA] = idB;
+      const osCnt = nextXI.map(id => team.squad.find(p => p.id === id)).filter(p => p && p.os).length;
+      if (osCnt > 4) { alert('Max 4 Overseas players allowed in Playing XI.'); return; }
+      team.xiIds = nextXI;
+      if (team.impactId === idB) team.impactId = idA;
+    } else if (idxA === -1 && idxB !== -1) {
+      // idA on Bench, idB in XI
+      const nextXI = [...team.xiIds];
+      nextXI[idxB] = idA;
+      const osCnt = nextXI.map(id => team.squad.find(p => p.id === id)).filter(p => p && p.os).length;
+      if (osCnt > 4) { alert('Max 4 Overseas players allowed in Playing XI.'); return; }
+      team.xiIds = nextXI;
+      if (team.impactId === idA) team.impactId = idB;
+    }
+  }
+
+  /* ==================== 10. RENDERERS FOR ALL 5 TABS ==================== */
+  function renderTeamPills(containerId, selectedCode, attrName) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = Object.values(OFFICIAL_TEAMS).map(t => `
+      <button class="team-pill ${t.code === selectedCode ? 'active' : ''}" data-${attrName}="${t.code}">
+        <span class="team-dot" style="background:${t.color};"></span>
+        ${t.code}
+      </button>
+    `).join('');
+  }
+
+  function renderTab1() {
+    renderTeamPills('t1TeamPills', state.t1Selected, 't1team');
+    const t = state.t1Teams[state.t1Selected];
+    const osCnt = t.squad.filter(p => p.os).length;
+    const prev = document.getElementById('t1SquadPreview');
+    prev.innerHTML = `
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:10px; background:#F8FAFC; border-radius:8px;">
+        <strong>${t.name} (${t.code}) • Virtual Group ${t.group}</strong>
+        <span>Squad: <strong>${t.squad.length}/25</strong> • Overseas: <strong>${osCnt}/8</strong> • Available Purse: <strong>${fmtCr(t.purseLakhs)}</strong></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Player</th><th>Tag</th><th>Role</th><th>Natural Pos</th><th>Bowling</th><th>Salary</th></tr></thead>
+          <tbody>
+            ${t.squad.map(p => `
+              <tr>
+                <td><strong>${p.name}</strong> ${p.traded ? '<span class="badge b-traded">TRADED (T)</span>' : ''}</td>
+                <td><span class="badge ${p.os ? 'b-os' : 'b-ind'}">${p.os ? 'OVERSEAS' : 'INDIA'}</span> <span style="font-size:11px;color:var(--text-muted);">${p.source}</span></td>
+                <td><span class="badge b-role">${p.role}</span></td>
+                <td><span class="badge b-pos">${slotLabel(p.slot)}</span></td>
+                <td>${p.bowlQuota > 0 ? `${p.bowlType} (${p.bowlQuota} Ov)` : 'Batter'}</td>
+                <td><strong>${fmtCr(p.salaryLakhs)}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderTab2() {
+    renderTeamPills('t2TeamPills', state.t2Selected, 't2team');
+    const t = state.t2Teams[state.t2Selected];
+    const osCnt = t.squad.filter(p => p.os).length;
+    const xiOS = t.xiIds.map(id => t.squad.find(p => p.id === id)).filter(p => p && p.os).length;
+
+    document.getElementById('t2Metrics').innerHTML = `
+      <div class="stat-box"><div class="stat-label">Franchise</div><div class="stat-value">${t.code}</div><div class="stat-sub">Virtual Group ${t.group} • 14 League Matches</div></div>
+      <div class="stat-box green"><div class="stat-label">Remaining Purse</div><div class="stat-value">${document.getElementById('t2BudgetMode').value === 'unlimited' ? '∞ Unlimited' : fmtCr(t.purseLakhs)}</div><div class="stat-sub">Official BCCI 2027 Cap</div></div>
+      <div class="stat-box orange"><div class="stat-label">Squad Size</div><div class="stat-value">${t.squad.length} / 25</div><div class="stat-sub">Overseas in Squad: ${osCnt} / 8</div></div>
+      <div class="stat-box purple"><div class="stat-label">Playing XI Status</div><div class="stat-value">${t.xiIds.length} / 11</div><div class="stat-sub">Overseas in XI: ${xiOS} / 4</div></div>
+    `;
+
+    renderLineupEditor(t, 't2XIZone', 't2ImpactZone', 't2BenchZone', 't2', state.t2SwapSourceId);
+
+    const q = (document.getElementById('t2Search').value || '').toLowerCase();
+    const setF = document.getElementById('t2SetFilter').value;
+    const roleF = document.getElementById('t2RoleFilter').value;
+    const natF = document.getElementById('t2NatFilter').value;
+
+    const filtered = AUCTION_POOL.filter(p => {
+      if (setF !== 'ALL' && p.set !== setF) return false;
+      if (roleF !== 'ALL' && p.role !== roleF) return false;
+      if (natF === 'IND' && p.os) return false;
+      if (natF === 'OS' && !p.os) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.set.toLowerCase().includes(q) && !p.country.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('t2AuctionBody').innerHTML = filtered.slice(0, 120).map(p => {
+      const owned = t.squad.some(x => x.name === p.name);
+      return `
+        <tr>
+          <td><strong>#${p.sr}</strong> <span class="badge b-role">${p.set}</span></td>
+          <td><strong>${p.name}</strong><br><span style="font-size:11px;color:var(--text-muted);">${p.country}</span></td>
+          <td><span class="badge b-role">${p.role}</span> <span class="badge b-pos">${slotLabel(p.slot)}</span></td>
+          <td>Base: ${fmtCr(p.baseLakhs)}<br><strong style="color:var(--ipl-blue);">Est: ${fmtCr(p.estLakhs)}</strong></td>
+          <td>${owned ? '<span class="badge" style="background:#DCFCE7;color:#166534;">SIGNED</span>' : `<button class="btn btn-sm btn-orange" data-sign-t2="${p.id}">+ Sign</button>`}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderTab3() {
+    const c = state.t3Custom;
+    document.getElementById('t3CountBadge').textContent = `${c.squad.length}/25`;
+    renderLineupEditor(c, 't3XIZone', 't3ImpactZone', 't3BenchZone', 't3', state.t3SwapSourceId);
+
+    const allPlayers = [];
+    Object.values(OFFICIAL_TEAMS).forEach(tm => {
+      cloneRetainedTeam(tm.code).squad.forEach(p => allPlayers.push({ ...p, tag: `${tm.code} Retained` }));
+    });
+    AUCTION_POOL.forEach(p => allPlayers.push({ ...p, tag: `Auction ${p.set}` }));
+
+    const q = (document.getElementById('t3Search').value || '').toLowerCase();
+    const roleF = document.getElementById('t3RoleFilter').value;
+    const natF = document.getElementById('t3NatFilter').value;
+
+    const filtered = allPlayers.filter(p => {
+      if (roleF !== 'ALL' && p.role !== roleF) return false;
+      if (natF === 'IND' && p.os) return false;
+      if (natF === 'OS' && !p.os) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.tag.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('t3PoolBody').innerHTML = filtered.slice(0, 120).map((p, i) => {
+      const added = c.squad.some(x => x.name === p.name);
+      return `
+        <tr>
+          <td><strong>${p.name}</strong> <span class="badge ${p.os ? 'b-os' : 'b-ind'}">${p.os ? 'OS' : 'IND'}</span></td>
+          <td style="font-size:11px;">${p.tag}</td>
+          <td><span class="badge b-role">${p.role}</span> <span class="badge b-pos">${slotLabel(p.slot)}</span></td>
+          <td>Bat ${p.batOvr} • SR ${p.srVal} • Bowl ${p.bowlOvr}</td>
+          <td>${added ? '<span class="badge" style="background:#DCFCE7;color:#166534;">ADDED</span>' : `<button class="btn btn-sm btn-green" data-add-t3="${p.id}">+ Add</button>`}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderTab5() {
+    const activeTeam = state.t5.turn === 'p1' ? state.t5.p1Team : state.t5.p2Team;
+    const venue = VENUES.find(v => v.id === document.getElementById('t5Venue').value) || VENUES[0];
+
+    function calcSynergy(tm) {
+      const xi = tm.xiIds.map(id => tm.squad.find(p => p.id === id)).filter(Boolean);
+      const spinners = xi.filter(p => p.bowlType === 'SPIN' && p.bowlQuota >= 3).length;
+      const pacers = xi.filter(p => p.bowlType === 'PACE' && p.bowlQuota >= 3).length;
+      let bonus = 0;
+      if (venue.spinIdx >= 1.12 && spinners >= 2) bonus += 6;
+      if (venue.paceIdx >= 1.08 && pacers >= 3) bonus += 6;
+      if (xi.length === 11) bonus += 4;
+      return `+${bonus}% Pitch Match`;
+    }
+
+    document.getElementById('t5SynergyBar').innerHTML = `
+      <div class="stat-box"><div class="stat-label">Player 1 (${state.t5.p1Team.code})</div><div class="stat-value">${fmtCr(state.t5.p1Team.purseLakhs)}</div><div class="stat-sub">XI: ${state.t5.p1Team.xiIds.length}/11 • ${calcSynergy(state.t5.p1Team)}</div></div>
+      <div class="stat-box orange"><div class="stat-label">${state.t5.mode === 'ai' ? 'Tactical AI' : 'Player 2'} (${state.t5.p2Team.code})</div><div class="stat-value">${fmtCr(state.t5.p2Team.purseLakhs)}</div><div class="stat-sub">XI: ${state.t5.p2Team.xiIds.length}/11 • ${calcSynergy(state.t5.p2Team)}</div></div>
+      <div class="stat-box purple"><div class="stat-label">Selected Stadium</div><div class="stat-value" style="font-size:16px;">${venue.name.split(',')[0]}</div><div class="stat-sub">Bat ${venue.batIdx}x • Pace ${venue.paceIdx}x • Spin ${venue.spinIdx}x</div></div>
+      <div class="stat-box green"><div class="stat-label">Mirror &amp; Clash Engine</div><div class="stat-value">Active</div><div class="stat-sub">Same-Team &amp; Sealed Max-Bid Ready</div></div>
+    `;
+
+    document.getElementById('t5ActiveTitle').textContent = `${state.t5.turn === 'p1' ? 'Player 1' : 'Player 2 / AI'} (${activeTeam.code}) — Playing XI & #12 Impact Sub`;
+    renderLineupEditor(activeTeam, 't5XIZone', 't5ImpactZone', 't5BenchZone', 't5', state.t5.swapSourceId);
+
+    const q = (document.getElementById('t5Search').value || '').toLowerCase();
+    const roleF = document.getElementById('t5RoleFilter').value;
+    const filtered = AUCTION_POOL.filter(p => {
+      if (roleF !== 'ALL' && p.role !== roleF) return false;
+      if (q && !p.name.toLowerCase().includes(q) && !p.set.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('t5AuctionBody').innerHTML = filtered.slice(0, 100).map(p => {
+      const inP1 = state.t5.p1Team.squad.some(x => x.name === p.name);
+      const inP2 = state.t5.p2Team.squad.some(x => x.name === p.name);
+      return `
+        <tr>
+          <td><span class="badge b-role">${p.set}</span></td>
+          <td><strong>${p.name}</strong> <span class="badge ${p.os ? 'b-os' : 'b-ind'}">${p.os ? 'OS' : 'IND'}</span></td>
+          <td><span class="badge b-role">${p.role}</span> <span class="badge b-pos">${slotLabel(p.slot)}</span></td>
+          <td>${fmtCr(p.baseLakhs)}</td>
+          <td>
+            ${inP1 ? '<span class="badge" style="background:#DBEAFE;color:#1E40AF;">P1</span> ' : ''}
+            ${inP2 ? '<span class="badge" style="background:#FEE2E2;color:#991B1B;">P2</span> ' : ''}
+            <button class="btn btn-sm btn-orange" data-sign-t5="${p.id}">+ Draft</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  /* ==================== 11. INITIALIZE DROPDOWNS & EVENT DELEGATION ==================== */
+  function initSelectors() {
+    const sets = [...new Set(AUCTION_POOL.map(p => p.set))];
+    const setSel = document.getElementById('t2SetFilter');
+    sets.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s; opt.textContent = 'Set ' + s;
+      setSel.appendChild(opt);
+    });
+
+    ['t3ReplaceTeam', 't4TeamA', 't4TeamB', 't5TeamP1', 't5TeamP2'].forEach((id, idx) => {
+      const sel = document.getElementById(id);
+      Object.values(OFFICIAL_TEAMS).forEach((t, tIdx) => {
+        const opt = document.createElement('option');
+        opt.value = t.code;
+        opt.textContent = `${t.code} — ${t.name}`;
+        if (id === 't3ReplaceTeam' && t.code === 'LSG') opt.selected = true;
+        if (id === 't4TeamB' && t.code === 'MI') opt.selected = true;
+        if (id === 't5TeamP2' && t.code === 'MI') opt.selected = true;
+        sel.appendChild(opt);
+      });
+    });
+
+    ['t4Venue', 't5Venue'].forEach(id => {
+      const sel = document.getElementById(id);
+      VENUES.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        opt.textContent = `${v.name} (Avg ${v.avg1st})`;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
+  let draggedItem = null;
+  document.addEventListener('dragstart', e => {
+    const row = e.target.closest('[data-drag-id]');
+    if (!row) return;
+    draggedItem = { ctx: row.dataset.dragCtx, id: row.dataset.dragId };
+  });
+  document.addEventListener('dragover', e => {
+    if (e.target.closest('[data-drag-id]') || e.target.closest('[data-impact-drop]')) e.preventDefault();
+  });
+  document.addEventListener('drop', e => {
+    if (!draggedItem) return;
+    const targetRow = e.target.closest('[data-drag-id]');
+    const impactDrop = e.target.closest('[data-impact-drop]');
+    const ctx = draggedItem.ctx;
+
+    if (targetRow && targetRow.dataset.dragCtx === ctx) {
+      e.preventDefault();
+      performSwapOrMove(ctx, draggedItem.id, targetRow.dataset.dragId);
+      refreshContext(ctx);
+    } else if (impactDrop && impactDrop.dataset.impactDrop === ctx) {
+      e.preventDefault();
+      assignImpactSub(ctx, draggedItem.id);
+      refreshContext(ctx);
+    }
+    draggedItem = null;
+  });
+
+  function assignImpactSub(ctx, pid) {
+    const team = getContextTeam(ctx);
+    if (!team) return;
+    const p = team.squad.find(x => x.id === pid);
+    if (!p) return;
+    const xiOS = team.xiIds.map(id => team.squad.find(x => x.id === id)).filter(x => x && x.os).length;
+    if (xiOS >= 4 && p.os) {
+      alert('4 Overseas players are already in your Playing XI. Impact Player must be Indian.');
+      return;
+    }
+    team.xiIds = team.xiIds.filter(id => id !== pid);
+    team.impactId = pid;
+  }
+
+  function refreshContext(ctx) {
+    if (ctx === 't2') renderTab2();
+    if (ctx === 't3') renderTab3();
+    if (ctx === 't5') renderTab5();
+  }
+
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches('[data-jump-ctx]')) {
+      const ctx = t.dataset.jumpCtx;
+      const pid = t.dataset.pid;
+      const newIdx = parseInt(t.value, 10);
+      const team = getContextTeam(ctx);
+      const curIdx = team.xiIds.indexOf(pid);
+      if (curIdx !== -1 && newIdx >= 0 && newIdx < team.xiIds.length) {
+        team.xiIds.splice(curIdx, 1);
+        team.xiIds.splice(newIdx, 0, pid);
+        refreshContext(ctx);
+      }
+    }
+    if (t.id === 't2BudgetMode') renderTab2();
+    if (t.id === 't5Mode') { state.t5.mode = t.value; renderTab5(); }
+    if (t.id === 't5Turn') { state.t5.turn = t.value; state.t5.swapSourceId = null; renderTab5(); }
+    if (t.id === 't5TeamP1') { state.t5.p1Code = t.value; state.t5.p1Team = cloneRetainedTeam(t.value); renderTab5(); }
+    if (t.id === 't5TeamP2') { state.t5.p2Code = t.value; state.t5.p2Team = cloneRetainedTeam(t.value); renderTab5(); }
+    if (t.id === 't5Venue') renderTab5();
+  });
+
+  document.addEventListener('input', e => {
+    if (['t2Search', 't2SetFilter', 't2RoleFilter', 't2NatFilter'].includes(e.target.id)) renderTab2();
+    if (['t3Search', 't3RoleFilter', 't3NatFilter'].includes(e.target.id)) renderTab3();
+    if (['t5Search', 't5RoleFilter'].includes(e.target.id)) renderTab5();
+  });
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button, [data-select-journey]');
+    if (!btn) return;
+
+    // Navigation Tabs
+    if (btn.classList.contains('nav-tab')) {
+      document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'tab1') renderTab1();
+      if (btn.dataset.tab === 'tab2') renderTab2();
+      if (btn.dataset.tab === 'tab3') renderTab3();
+      if (btn.dataset.tab === 'tab5') renderTab5();
+      return;
+    }
+
+    // Team Pills
+    if (btn.dataset.t1team) { state.t1Selected = btn.dataset.t1team; renderTab1(); return; }
+    if (btn.dataset.t2team) { state.t2Selected = btn.dataset.t2team; state.t2SwapSourceId = null; renderTab2(); return; }
+
+    // Lineup Controls (Swap, Bench, +XI, +Impact, Clear Impact)
+    if (btn.dataset.swapCtx) {
+      const ctx = btn.dataset.swapCtx;
+      const pid = btn.dataset.pid;
+      const cur = getSwapSource(ctx);
+      if (!cur) {
+        setSwapSource(ctx, pid);
+      } else if (cur === pid) {
+        setSwapSource(ctx, null);
+      } else {
+        performSwapOrMove(ctx, cur, pid);
+        setSwapSource(ctx, null);
+      }
+      refreshContext(ctx);
+      return;
+    }
+    if (btn.dataset.benchCtx) {
+      const ctx = btn.dataset.benchCtx;
+      const team = getContextTeam(ctx);
+      team.xiIds = team.xiIds.filter(id => id !== btn.dataset.pid);
+      refreshContext(ctx);
+      return;
+    }
+    if (btn.dataset.addxiCtx) {
+      const ctx = btn.dataset.addxiCtx;
+      const team = getContextTeam(ctx);
+      const pid = btn.dataset.pid;
+      const p = team.squad.find(x => x.id === pid);
+      if (team.xiIds.length >= 11) { alert('Playing XI already has 11 players. Use ⇄ Swap or bench someone first.'); return; }
+      const osCnt = team.xiIds.map(id => team.squad.find(x => x.id === id)).filter(x => x && x.os).length;
+      if (p.os && osCnt >= 4) { alert('Max 4 Overseas players allowed in Playing XI.'); return; }
+      team.xiIds.push(pid);
+      if (team.impactId === pid) team.impactId = null;
+      refreshContext(ctx);
+      return;
+    }
+    if (btn.dataset.setimpCtx) {
+      assignImpactSub(btn.dataset.setimpCtx, btn.dataset.pid);
+      refreshContext(btn.dataset.setimpCtx);
+      return;
+    }
+    if (btn.dataset.clearImpact) {
+      const team = getContextTeam(btn.dataset.clearImpact);
+      team.impactId = null;
+      refreshContext(btn.dataset.clearImpact);
+      return;
+    }
+
+    // Tab 1 Buttons
+    if (btn.id === 'btnAutoFillAll') {
+      const shuffled = [...AUCTION_POOL].sort((a, b) => b.estLakhs - a.estLakhs);
+      Object.values(state.t1Teams).forEach(tm => {
+        for (const p of shuffled) {
+          if (tm.squad.length >= 22) break;
+          if (tm.squad.some(x => x.name === p.name)) continue;
+          if (p.os && tm.squad.filter(x => x.os).length >= 8) continue;
+          if (tm.purseLakhs >= p.estLakhs) {
+            tm.purseLakhs -= p.estLakhs;
+            tm.squad.push({ ...p, id: tm.code + '_' + p.id });
+          }
+        }
+        const ln = buildPositionLockedXI(tm.squad);
+        tm.xiIds = ln.xiIds;
+        tm.impactId = ln.impactId;
+      });
+      renderTab1();
+      return;
+    }
+    if (btn.id === 'btnSimTab1') {
+      const cnt = parseInt(document.getElementById('t1SimCount').value, 10);
+      const out = runTournamentSimulations(state.t1Teams, cnt, state.t1Selected);
+      renderTournamentOutput('t1Results', out, 't1');
+      return;
+    }
+
+    // Tab 2 Buttons
+    if (btn.dataset.signT2) {
+      const p = AUCTION_POOL.find(x => x.id === btn.dataset.signT2);
+      const tm = state.t2Teams[state.t2Selected];
+      const unlimited = document.getElementById('t2BudgetMode').value === 'unlimited';
+      if (tm.squad.length >= 25) { alert('Squad max 25 reached.'); return; }
+      if (p.os && tm.squad.filter(x => x.os).length >= 8) { alert('Max 8 Overseas players in squad.'); return; }
+      if (!unlimited && tm.purseLakhs < p.estLakhs) { alert('Insufficient remaining purse.'); return; }
+      if (!unlimited) tm.purseLakhs -= p.estLakhs;
+      tm.squad.push({ ...p, id: tm.code + '_' + p.id });
+      renderTab2();
+      return;
+    }
+    if (btn.id === 't2AutoXI') {
+      const tm = state.t2Teams[state.t2Selected];
+      const ln = buildPositionLockedXI(tm.squad);
+      tm.xiIds = ln.xiIds; tm.impactId = ln.impactId;
+      renderTab2();
+      return;
+    }
+    if (btn.id === 't2ClearXI') {
+      const tm = state.t2Teams[state.t2Selected];
+      tm.xiIds = []; tm.impactId = null;
+      renderTab2();
+      return;
+    }
+    if (btn.id === 't2ResetBtn') {
+      state.t2Teams[state.t2Selected] = cloneRetainedTeam(state.t2Selected);
+      renderTab2();
+      return;
+    }
+    if (btn.id === 't2SimBtn') {
+      const tm = state.t2Teams[state.t2Selected];
+      if (tm.xiIds.length < 11) { alert('Please select 11 players in your Playing XI first.'); return; }
+      const cnt = parseInt(document.getElementById('t2SimCount').value, 10);
+      const out = runTournamentSimulations(state.t2Teams, cnt, state.t2Selected);
+      renderTournamentOutput('t2Results', out, 't2');
+      return;
+    }
+
+    // Tab 3 Buttons
+    if (btn.dataset.addT3) {
+      const c = state.t3Custom;
+      if (c.squad.length >= 25) { alert('Max 25 players in squad.'); return; }
+      const allMap = {};
+      Object.values(OFFICIAL_TEAMS).forEach(tm => cloneRetainedTeam(tm.code).squad.forEach(p => allMap[p.id] = p));
+      AUCTION_POOL.forEach(p => allMap[p.id] = p);
+      const p = allMap[btn.dataset.addT3];
+      if (!p) return;
+      if (p.os && c.squad.filter(x => x.os).length >= 8) { alert('Max 8 Overseas players allowed.'); return; }
+      const copy = { ...p, id: 'CUST_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
+      c.squad.push(copy);
+      if (c.xiIds.length < 11 && (!copy.os || c.xiIds.map(id => c.squad.find(x => x.id === id)).filter(x => x && x.os).length < 4)) {
+        c.xiIds.push(copy.id);
+      }
+      renderTab3();
+      return;
+    }
+    if (btn.id === 't3AutoXI') {
+      const ln = buildPositionLockedXI(state.t3Custom.squad);
+      state.t3Custom.xiIds = ln.xiIds; state.t3Custom.impactId = ln.impactId;
+      renderTab3();
+      return;
+    }
+    if (btn.id === 't3ResetBtn') {
+      state.t3Custom.squad = []; state.t3Custom.xiIds = []; state.t3Custom.impactId = null;
+      renderTab3();
+      return;
+    }
+    if (btn.id === 't3SimBtn') {
+      const c = state.t3Custom;
+      if (c.xiIds.length < 11) { alert('Please add at least 11 players to your Playing XI.'); return; }
+      const repCode = document.getElementById('t3ReplaceTeam').value;
+      const simMap = {};
+      Object.keys(OFFICIAL_TEAMS).forEach(code => simMap[code] = cloneRetainedTeam(code));
+      simMap[repCode] = {
+        ...simMap[repCode],
+        name: document.getElementById('t3TeamName').value || 'CUSTOM XI',
+        squad: c.squad,
+        xiIds: c.xiIds,
+        impactId: c.impactId
+      };
+      const cnt = parseInt(document.getElementById('t3SimCount').value, 10);
+      const out = runTournamentSimulations(simMap, cnt, repCode);
+      renderTournamentOutput('t3Results', out, 't3');
+      return;
+    }
+
+    // Tab 4 Match & Pitch Lab
+    if (btn.id === 't4RunBtn') {
+      const codeA = document.getElementById('t4TeamA').value;
+      const codeB = document.getElementById('t4TeamB').value;
+      const venue = VENUES.find(v => v.id === document.getElementById('t4Venue').value) || VENUES[0];
+      const dew = document.getElementById('t4Dew').value;
+      const sims = parseInt(document.getElementById('t4SimCount').value, 10);
+
+      const tA = cloneRetainedTeam(codeA);
+      const tB = cloneRetainedTeam(codeB);
+      let winsA = 0, runsA = 0, runsB = 0, sample = null;
+
+      for (let i = 0; i < sims; i++) {
+        const m = simulateSingleMatch(tA, tB, venue, dew, i === 0);
+        if (i === 0) sample = m;
+        if (m.winner.code === codeA) winsA++;
+        runsA += (m.inn1.team.code === codeA ? m.inn1.runs : m.inn2.runs);
+        runsB += (m.inn1.team.code === codeB ? m.inn1.runs : m.inn2.runs);
+      }
+      const pctA = ((winsA / sims) * 100).toFixed(1);
+      const pctB = (100 - Number(pctA)).toFixed(1);
+
+      document.getElementById('t4Results').innerHTML = `
+        <div class="grid-4" style="margin-top:12px;">
+          <div class="stat-box"><div class="stat-label">${tA.name} Win Odds</div><div class="stat-value">${pctA}%</div><div class="stat-sub">Avg Score: ${Math.round(runsA / sims)}</div></div>
+          <div class="stat-box orange"><div class="stat-label">${tB.name} Win Odds</div><div class="stat-value">${pctB}%</div><div class="stat-sub">Avg Score: ${Math.round(runsB / sims)}</div></div>
+          <div class="stat-box purple"><div class="stat-label">Venue DNA</div><div class="stat-value">Bat ${venue.batIdx}x</div><div class="stat-sub">Pace ${venue.paceIdx}x • Spin ${venue.spinIdx}x</div></div>
+          <div class="stat-box green"><div class="stat-label">Sample Verdict</div><div class="stat-value" style="font-size:15px;">${sample.margin}</div><div class="stat-sub">${sims} Simulated Matches</div></div>
+        </div>
+        ${renderScorecardHTML(sample)}
+      `;
+      return;
+    }
+
+    // Tab 5 1v1 Multiplayer & AI Duel
+    if (btn.dataset.signT5) {
+      const p = AUCTION_POOL.find(x => x.id === btn.dataset.signT5);
+      const p1 = state.t5.p1Team;
+      const p2 = state.t5.p2Team;
+      const active = state.t5.turn === 'p1' ? p1 : p2;
+      const other = state.t5.turn === 'p1' ? p2 : p1;
+
+      if (active.squad.some(x => x.name === p.name)) { alert('Already in this squad.'); return; }
+      if (active.purseLakhs < p.baseLakhs) { alert('Insufficient purse.'); return; }
+
+      // Check if contested (other player wants it or AI challenges star players)
+      const aiWants = state.t5.mode === 'ai' && p.estLakhs >= 300 && p2.purseLakhs >= p.baseLakhs && Math.random() < 0.65;
+      const p2HasIt = other.squad.some(x => x.name === p.name);
+
+      if (p2HasIt || aiWants || state.t5.mode === 'pvp') {
+        state.t5.pendingClashPlayer = p;
+        document.getElementById('clashPlayerName').textContent = `${p.name} (${p.set} • ${p.role})`;
+        document.getElementById('clashPlayerMeta').textContent = `Base Price: ${fmtCr(p.baseLakhs)} • Est. Market Value: ${fmtCr(p.estLakhs)}`;
+        document.getElementById('clashP1Avail').textContent = fmtCr(p1.purseLakhs);
+        document.getElementById('clashP2Avail').textContent = fmtCr(p2.purseLakhs);
+        document.getElementById('clashP2Label').textContent = state.t5.mode === 'ai' ? 'Tactical AI Sealed Bid (Auto-Calculated)' : 'Player 2 Sealed Max Bid (₹ Cr)';
+        document.getElementById('clashP1Bid').value = (p.baseLakhs / 100).toFixed(2);
+        const aiBidCr = Math.min(p2.purseLakhs / 100, (p.estLakhs / 100) * (0.9 + Math.random() * 0.35)).toFixed(2);
+        document.getElementById('clashP2Bid').value = aiBidCr;
+        document.getElementById('clashP2Bid').disabled = (state.t5.mode === 'ai');
+        document.getElementById('clashModal').classList.add('open');
+      } else {
+        active.purseLakhs -= p.estLakhs;
+        active.squad.push({ ...p, id: active.code + '_' + p.id });
+        renderTab5();
+      }
+      return;
+    }
+    if (btn.id === 'closeClashModal') {
+      document.getElementById('clashModal').classList.remove('open');
+      return;
+    }
+    if (btn.id === 'resolveClashBtn') {
+      const p = state.t5.pendingClashPlayer;
+      if (!p) return;
+      const b1 = Math.round(parseFloat(document.getElementById('clashP1Bid').value || '0') * 100);
+      const b2 = Math.round(parseFloat(document.getElementById('clashP2Bid').value || '0') * 100);
+      const p1 = state.t5.p1Team;
+      const p2 = state.t5.p2Team;
+
+      if (b1 > p1.purseLakhs || b2 > p2.purseLakhs) { alert('Bid exceeds available franchise purse!'); return; }
+      const winner = b1 >= b2 ? p1 : p2;
+      const winBid = Math.max(b1, b2);
+      winner.purseLakhs -= winBid;
+      winner.squad = winner.squad.filter(x => x.name !== p.name);
+      p1.squad = p1.squad.filter(x => x.name !== p.name);
+      p2.squad = p2.squad.filter(x => x.name !== p.name);
+      winner.squad.push({ ...p, salaryLakhs: winBid, id: winner.code + '_CLASH_' + p.id });
+      document.getElementById('clashModal').classList.remove('open');
+      alert(`🔨 SOLD! ${p.name} goes to ${winner === p1 ? 'Player 1' : 'Player 2 / AI'} (${winner.code}) for ${fmtCr(winBid)}!`);
+      renderTab5();
+      return;
+    }
+    if (btn.id === 't5AutoXI') {
+      const venue = VENUES.find(v => v.id === document.getElementById('t5Venue').value) || VENUES[0];
+      const active = state.t5.turn === 'p1' ? state.t5.p1Team : state.t5.p2Team;
+      const ln = buildPositionLockedXI(active.squad, venue);
+      active.xiIds = ln.xiIds; active.impactId = ln.impactId;
+      renderTab5();
+      return;
+    }
+    if (btn.id === 't5AIDraftBtn') {
+      const venue = VENUES.find(v => v.id === document.getElementById('t5Venue').value) || VENUES[0];
+      const p2 = state.t5.p2Team;
+      const cands = [...AUCTION_POOL].sort((a, b) => b.estLakhs - a.estLakhs);
+      for (const p of cands) {
+        if (p2.squad.length >= 21) break;
+        if (p2.squad.some(x => x.name === p.name)) continue;
+        if (p.os && p2.squad.filter(x => x.os).length >= 8) continue;
+        if (p2.purseLakhs >= p.estLakhs) {
+          p2.purseLakhs -= p.estLakhs;
+          p2.squad.push({ ...p, id: 'AI_' + p.id });
+        }
+      }
+      const ln = buildPositionLockedXI(p2.squad, venue);
+      p2.xiIds = ln.xiIds; p2.impactId = ln.impactId;
+      renderTab5();
+      return;
+    }
+    if (btn.id === 't5ResetBtn') {
+      state.t5.p1Team = cloneRetainedTeam(state.t5.p1Code);
+      state.t5.p2Team = cloneRetainedTeam(state.t5.p2Code);
+      renderTab5();
+      return;
+    }
+    if (btn.id === 't5StartBtn') {
+      const fmt = document.getElementById('t5Format').value;
+      const venue = VENUES.find(v => v.id === document.getElementById('t5Venue').value) || VENUES[0];
+      const p1 = { ...state.t5.p1Team, name: `P1 • ${state.t5.p1Team.name}` };
+      const p2 = { ...state.t5.p2Team, name: `${state.t5.mode === 'ai' ? 'AI' : 'P2'} • ${state.t5.p2Team.name}` };
+
+      if (fmt.startsWith('series')) {
+        const nMatches = parseInt(fmt.replace('series', ''), 10);
+        let w1 = 0, w2 = 0;
+        const matches = [];
+        for (let i = 0; i < nMatches; i++) {
+          const m = simulateSingleMatch(p1, p2, venue, 'night_dew', true);
+          if (m.winner === p1) w1++; else w2++;
+          matches.push({ matchNo: i + 1, stage: `Series Match ${i + 1} of ${nMatches}`, home: p1.code, away: p2.code, result: m });
+        }
+        state.journeyCache['t5_series'] = { matches, visible: nMatches, selectedIdx: 0 };
+        document.getElementById('t5Results').innerHTML = `
+          <div class="card" style="border-top:4px solid var(--ipl-orange);">
+            <div class="card-header">
+              <div class="card-title">Series Result: ${w1 > w2 ? p1.name : (w2 > w1 ? p2.name : 'Series Drawn')} (${w1} – ${w2})</div>
+              <span class="badge" style="background:var(--ipl-blue);color:#fff;">Strictly Player 1 vs ${state.t5.mode === 'ai' ? 'Tactical AI' : 'Player 2'}</span>
+            </div>
+            <div id="journeyWrap_t5_series"></div>
+          </div>
+        `;
+        renderJourneyBox('t5_series');
+      } else {
+        const tourneyMap = {};
+        Object.keys(OFFICIAL_TEAMS).forEach(c => tourneyMap[c] = cloneRetainedTeam(c));
+        tourneyMap[p1.code] = p1;
+        if (p2.code !== p1.code) {
+          tourneyMap[p2.code] = p2;
+        } else {
+          // Mirror match in tournament: replace LSG slot with P2's mirror squad
+          const alt = p1.code === 'LSG' ? 'DC' : 'LSG';
+          tourneyMap[alt] = { ...p2, code: alt };
+        }
+        const out = runTournamentSimulations(tourneyMap, 1, p1.code);
+        renderTournamentOutput('t5Results', out, 't5_tourney');
+      }
+      return;
+    }
+
+    // Fast-Forward Journey Controls
+    if (btn.dataset.ffAction) {
+      const jk = btn.dataset.jkey;
+      const cache = state.journeyCache[jk];
+      if (!cache) return;
+      if (btn.dataset.ffAction === 'replay') {
+        cache.visible = 1; cache.selectedIdx = 0;
+        renderJourneyBox(jk);
+        const timer = setInterval(() => {
+          if (cache.visible < cache.matches.length) {
+            cache.visible++;
+            cache.selectedIdx = cache.visible - 1;
+            renderJourneyBox(jk);
+          } else {
+            clearInterval(timer);
+          }
+        }, 320);
+      } else if (btn.dataset.ffAction === 'next') {
+        if (cache.visible < cache.matches.length) {
+          cache.visible++;
+          cache.selectedIdx = cache.visible - 1;
+          renderJourneyBox(jk);
+        }
+      } else if (btn.dataset.ffAction === 'all') {
+        cache.visible = cache.matches.length;
+        renderJourneyBox(jk);
+      }
+      return;
+    }
+    if (btn.dataset.selectJourney) {
+      const jk = btn.dataset.selectJourney;
+      const cache = state.journeyCache[jk];
+      if (cache) {
+        cache.selectedIdx = parseInt(btn.dataset.midx, 10);
+        renderJourneyBox(jk);
+      }
+      return;
+    }
+  });
+
+  initSelectors();
+  renderTab1();
+})();
+</script>
+</body>
+</html>
